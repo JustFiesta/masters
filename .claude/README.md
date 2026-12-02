@@ -4,10 +4,25 @@
 
 ## Struktura
 
-- `settings.json` — wspólne ustawienia projektu; obecnie pusty obiekt, bez nadawania dodatkowych uprawnień.
-- `templates/agent.md` — wzór wyspecjalizowanego subagenta. Po uzupełnieniu kopiuj go do `agents/<nazwa>.md`.
-- `templates/skill/SKILL.md` — wzór umiejętności/workflow. Po uzupełnieniu kopiuj katalog do `skills/<nazwa>/SKILL.md`.
+- `settings.json` — wspólne ustawienia projektu: zezwala na WebSearch, odczytowe komendy git i zapis w `agent-outputs/`; blokuje odczyt `.env`/sekretów oraz `git push`. Ustawienia osobiste trzymaj w `settings.local.json` (ignorowany przez git).
+- `agents/` — wyspecjalizowani subagenci (opis niżej).
+- `skills/` — komendy slash: `/fact-check`, `/literatura`.
+- `templates/agent.md`, `templates/skill/SKILL.md` — wzory nowych agentów i skills.
 
-Dodawaj agentów i skills dopiero wtedy, gdy pojawi się powtarzalny, konkretny workflow. Nie wpisuj do ustawień stałej zgody na polecenia ani dostępy, zanim nie będzie jasne, jakie są potrzebne. Ustawienia osobiste trzymaj poza wspólnym `settings.json`.
+## Agenci
 
-Claude Code obsługuje komendy slash jako skills; nowej komendy nie trzeba tworzyć osobno, jeśli może być opisana jako skill.
+| Agent | Model | Rola | Zapisuje do |
+|---|---|---|---|
+| `researcher` | sonnet | Przegląd literatury i przepisów, przystępne wyjaśnienia | `agent-outputs/research/` |
+| `fact-checker` | opus | Weryfikacja źródeł, cytowań, przepisów i matematyki; tylko raport | `agent-outputs/fact-check/` |
+| `developer` | sonnet | Implementacja i testy prototypu według zatwierdzonej specyfikacji | kod + `agent-outputs/dev/` |
+| `statystyk` | opus | Metryki, plan eksperymentów, analiza wyników | `agent-outputs/statystyka/` |
+| `architekt` | opus | Moduły, model danych, interfejsy, opcje stosu (ADR) | `agent-outputs/architektura/` |
+
+Wywołanie: Claude sam dobiera agenta na podstawie pola `description` albo poproś wprost, np. „użyj agenta statystyk, żeby zdefiniować metrykę justified envy”. Lista agentów: `/agents`.
+
+Typowy przepływ: `researcher` → `fact-checker` → (`statystyk` dla metryk) → `architekt` → `developer` → `fact-checker`/`statystyk` do weryfikacji wyników.
+
+## agent-outputs/
+
+Katalog roboczy agentów, ignorowany przez git. To, co ma zostać w pracy (ustalenia, zaakceptowane ADR, bibliografia), przenoś ręcznie do śledzonej dokumentacji.
