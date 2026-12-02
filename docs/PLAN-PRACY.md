@@ -9,8 +9,10 @@ Ostatnia aktualizacja: 2026-12-02
 
 - [ ] Zebrać oficjalne zasady rekrutacji (akty prawne, kuratorium, Rzeszów) dla wybranego roku
 - [ ] Ustalić, co wiadomo publicznie o mechanizmie przydziału w systemie referencyjnym (VULCAN)
-- [ ] Przegląd literatury: School Choice, DA, TTC, EADA, justified envy, efektywność Pareto
+- [ ] Przegląd literatury dziedziny: School Choice / matching, własności i metryki przydziału, praktyka wdrożeń (bez algorytmów)
+- [ ] Katalog algorytmów dla School Choice z publikacjami, własnościami i oceną akceptowalności (w tym etycznej)
 - [ ] Odróżnić „wynik niesprawiedliwy, ale zgodny z regułami” od błędu mechanizmu — przykłady
+- [ ] Wybór algorytmów istotnych dla założeń pracy (Rzeszów, polskie przepisy) — moja decyzja
 
 Wynik: notatki z bibliografią (zweryfikowane fact-checkiem).
 
