@@ -1,0 +1,84 @@
+# Rejestr decyzji pracy
+
+Rejestr wybranych i istotnych decyzji, założeń, ograniczeń oraz odwołań dla wszystkich etapów pracy (`PLAN-PRACY.md`). Każdy wpis ma identyfikator `E<etap>-<rodzaj><nr>` i datę. Wpisów się nie usuwa: zmiana zdania trafia do sekcji „Odwołane” z odesłaniem do wpisu, który go zastępuje.
+
+Rodzaje wpisów:
+- **D — decyzja:** wybór autora spośród możliwych opcji.
+- **Z — założenie:** przyjmujemy coś za prawdziwe lub spełnione, bez modelowania.
+- **O — ograniczenie:** świadomie poza zakresem modelu; do opisania w pracy.
+- **Odwołane:** wpis, który przestał obowiązywać.
+
+Otwarte, niepodjęte decyzje nie są tu wpisywane — są w `etap-0/etap-0-wyniki.md` §11 i `etap-0/obserwacje-0.2-referencja-i-metryki.md` §6.
+
+---
+
+## Etap 0 — research i rozpoznanie problemu
+
+### Decyzje
+
+| Id | Data | Decyzja | Uzasadnienie / konsekwencja |
+| --- | --- | --- | --- |
+| E0-D1 | 2026-12-02 | Zasięg: przepisy ogólnopolskie oraz województwo podkarpackie i Rzeszów; lata naboru 2026/27 i 2027/28. | Brak dokumentów na 2027/28 odnotowujemy jako niewiadomą. |
+| E0-D2 | 2026-12-02 | Notatki robocze w `agent-outputs/` (poza gitem); do `docs/` trafiają podsumowania po fact-checku. | — |
+| E0-D3 | 2026-12-02 | Ustalenie mechanizmu przydziału w systemie referencyjnym (zadanie 0.2) uznane za niewykonalne — brak publicznej dokumentacji. Referencja jest założeniem wyboru, a praca porównuje kilka algorytmów w warunkach polskich przepisów. | Praca nie twierdzi, że opisuje mechanizm VULCAN ani że system w Rzeszowie jest błędny lub poprawny. |
+
+### Założenia
+
+| Id | Data | Założenie | Uzasadnienie / konsekwencja |
+| --- | --- | --- | --- |
+| E0-Z1 | 2026-12-02 | Limit wyboru to 3 szkoły (art. 156 ust. 1 PO), także dla Rzeszowa-miasta. | Potwierdzenie autora. Organ prowadzący może limit zwiększyć — por. E1-Z1. |
+| E0-Z2 | 2026-12-02 | Operatorem naboru w Rzeszowie jest VULCAN. | Potwierdzenie autora. |
+
+---
+
+## Etap 1 — prototypy (model danych, generator)
+
+Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`.
+
+### Decyzje
+
+| Id | Data | Decyzja | Uzasadnienie / konsekwencja |
+| --- | --- | --- | --- |
+| E1-D1 | 2026-12-09 | Python + uv + pytest dla modeli, generatora, analizy i wykresów. Silniki przydziału mogą być w innym języku. | Między danymi a silnikami potrzebny format pliku niezależny od języka (kontrakt — do ustalenia przy architekturze). |
+| E1-D2 | 2026-12-09 | Model przechowuje surowe fakty z dokumentów; punkty, priorytety, wyróżnienie i kwalifikację liczy wymienny moduł reguł. Model nie zawiera logiki prawnej. | Ten sam zbiór danych można przeliczyć wg różnych wersji przepisów (np. bez art. 132) — wymiar eksperymentu „wpływ prawa”. |
+| E1-D3 | 2026-12-09 | Świadectwo z wyróżnieniem jest wyliczane z ocen i zachowania (§19 rozp. o ocenianiu), nie zapisywane. | Dane zawsze spójne; wymaga pełnego świadectwa (wszystkie obowiązkowe zajęcia). |
+| E1-D4 | 2026-12-09 | Laureat/finalista olimpiady = osiągnięcie + zwolnienie z E8. 100% z E8 (art. 44zx uso), pierwszeństwo (art. 132 PO) i wyłączenie z punktów (art. 134 ust. 2 pkt 4) wylicza moduł reguł. | Każdy z trzech skutków prawnych można wyłączyć osobno. |
+| E1-D5 | 2026-12-09 | Wpis na świadectwie może brzmieć „zwolniony” (np. drugi język obcy, §6a rozp. o ocenianiu). Sposób punktowania, gdy oddział punktuje taki przedmiot, ustala moduł reguł. | Rozp. 464 tego nie reguluje — decyzja reguł do opisania jako założenie. |
+| E1-D6 | 2026-12-09 | Osiągnięcie: identyfikator zawodów, rodzaj (organizator), zakres, szczebel, tytuł, dziedzina. Liczbę tytułów wylicza moduł reguł. | Tabela §6 ust. 1 rozp. 464 rozróżnia „jeden” i „dwa lub więcej” tytułów; §6 ust. 2 liczy raz osiągnięcia z tych samych zawodów. |
+| E1-D7 | 2026-12-09 | Ocena z religii/etyki jako pole opcjonalne; w regułach przełącznik (domyślnie: nie wlicza się do średniej). | Pozwala zbadać scenariusz wyroku TK U 11/24 (nieopublikowany). |
+| E1-D8 | 2026-12-09 | Walidacja dwupoziomowa: fizyczna w konstruktorze, prawna w osobnej funkcji. Walidacja i testy powstają po utworzeniu wszystkich modeli. | Można budować celowo błędne dane do testów. |
+| E1-D9 | 2026-12-09 | Numer losowy do remisów i popularność szkoły nie są polami modelu — należą do scenariusza/generatora. | Te same dane można uruchomić z wieloma losowaniami i rozkładami preferencji. |
+| E1-D10 | 2026-12-09 | Struktura płaska: oddział wskazuje szkołę przez `szkola_id`; całość zbiera kontener naboru. | Łatwa modyfikacja pojedynczego oddziału; mapowanie na tabele i pliki. |
+| E1-D11 | 2026-12-09 | Oddział ma etykietę profilu („mat-fiz”, zawód w technikum). | Nie wpływa na przydział; daje szerszy obraz w analizie wyników (podgrupy). |
+| E1-D12 | 2026-12-09 | Zróżnicowanie rankingów między oddziałami jest jawnym parametrem scenariusza generatora (np. jak różne przedmioty punktowane wybierają oddziały). | Przy identycznych rankingach wszystkich oddziałów DA, TTC i serial dictatorship dają ten sam przydział, stabilny i efektywny w sensie Pareto; konflikt sprawiedliwość–efektywność wynika ze zróżnicowania rankingów (por. `etap-0/etap-0-wyniki.md` §10.2). |
+| E1-D13 | 2026-12-09 | Dane syntetyczne mają być spójne: oceny, E8 i osiągnięcia wynikają ze wspólnych cech ucznia. | Wymaganie dla generatora (np. uczeń z ocenami dostatecznymi raczej nie jest laureatem olimpiady matematycznej). |
+| E1-D14 | 2026-12-09 | Podstawą weryfikacji przepisów jest tekst aktów z Dz.U. (PDF), m.in. PO — Dz.U. 2026 poz. 820, rozp. 464/2025. | Wyniki weryfikacji: `agent-outputs/fact-check/2026-12-09-weryfikacja-model-kandydata.md`. |
+
+### Założenia
+
+| Id | Data | Założenie | Uzasadnienie / konsekwencja |
+| --- | --- | --- | --- |
+| E1-Z1 | 2026-12-09 | Modelujemy tylko złożone wnioski, bez „prawdziwych” preferencji. Limit szkół we wniosku to parametr (domyślnie 3). | Metryki liczone wobec wniosku; dłuższe listy (art. 156 ust. 1: organ może zwiększyć limit) to zmiana parametru. |
+| E1-Z2 | 2026-12-09 | Warunki przyjęcia z art. 134 ust. 1 pkt 2–6 PO (zaświadczenia lekarskie, orzeczenia) spełnia każdy kandydat. | Filtry dokumentowe, nie kryteria rankingu. |
+| E1-Z3 | 2026-12-09 | Zgoda rodziców, stan zdrowia i obywatelstwo (art. 137 ust. 1, art. 143 ust. 1) nie są modelowane. | Brak wpływu na badane właściwości przydziału. |
+| E1-Z4 | 2026-12-09 | Wszyscy kandydaci to uczniowie bez orzeczenia o potrzebie kształcenia specjalnego. | Kryterium remisowe „niepełnosprawność kandydata” (art. 131 ust. 2 pkt 2) pozostaje — to inne orzeczenie. |
+
+### Ograniczenia
+
+| Id | Data | Ograniczenie | Dlaczego nie wpływa na cel pracy |
+| --- | --- | --- | --- |
+| E1-O1 | 2026-12-09 | Bez oddziałów i szkół przysposabiających do pracy. | Inna siatka przedmiotów i inny tryb przyjęć. |
+| E1-O2 | 2026-12-09 | Bez lokalizacji szkół i odległości. | Nie jest kryterium przydziału w przepisach; wpływ na preferencje zastępuje generator. |
+| E1-O3 | 2026-12-09 | Bez nieotwierania oddziału przy zbyt małej liczbie chętnych. | Decyzja organizacyjna po przydziale, nie element oceny efektywności algorytmów. |
+| E1-O4 | 2026-12-09 | Bez zmian liczby miejsc w trakcie naboru (w tym w rekrutacji uzupełniającej). | Pojemność oddziału jest stałą wejściową. |
+| E1-O5 | 2026-12-09 | Edukacja zdrowotna i religia/etyka poza pulą przedmiotów punktowanych. | Rozp. Dz.U. 2025 poz. 363 (edukacja zdrowotna nieobowiązkowa w 2025/26) i 2024 poz. 438. |
+| E1-O6 | 2026-12-09 | Tylko oddziały ogólnodostępne (art. 134 PO). Poza zakresem: z predyspozycjami, dwujęzyczne, międzynarodowe, sportowe, mistrzostwa sportowego, przygotowania wojskowego, mundurowe, integracyjne dla kandydatów z orzeczeniem — oraz ich sprawdziany wstępne. | Dla algorytmu sprawdzian zmienia tylko dopuszczalność kandydata i zróżnicowanie rankingów — oba efekty kontroluje generator (E1-D12). Do opisania w pracy: model nie odtwarza proporcji miejsc w tych oddziałach w rzeczywistym naborze. |
+
+### Odwołane
+
+| Id | Data | Treść | Zastąpione przez |
+| --- | --- | --- | --- |
+| E1-X1 | 2026-12-09 | Model zawiera wszystkie typy oddziałów z PO; reguły zaczynają od ogólnodostępnego. | E1-O6 |
+| E1-X2 | 2026-12-09 | Typ oddziału jako słownik prawny (9 typów). | E1-O6 |
+| E1-X3 | 2026-12-09 | Encja `WynikSprawdzianu` (kandydat × szkoła) dodana razem z regułami typów nieogólnodostępnych. | E1-O6 |
+| E1-X4 | 2026-12-09 | Usunięcie etykiety profilu oddziału. | E1-D11 |
