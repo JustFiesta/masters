@@ -27,12 +27,28 @@ Nie są polami modelu:
 | `szkola_id` | tekst | — | przynależność do szkoły; limit szkół we wniosku liczy się po szkołach (art. 156 ust. 1 PO) |
 | `profil` | tekst (np. „mat-fiz”, „technik informatyk”) | ustala dyrektor; nie jest kategorią prawną | analiza wyników w podgrupach; nie wpływa na przydział (E1-D11) |
 | `pojemnosc` | liczba całkowita > 0 | PO nie określa liczby miejsc w oddziale; podaje ją regulamin szkoły (np. regulamin I LO, pkt IV.13 — [WTÓRNE], etap-0-wyniki §1) | liczba miejsc; stała w trakcie naboru (E1-O4) |
+| `kryteria_ex_aequo` | lista `KryteriumExAequo` (domyślnie: lista ustawowa) | art. 134 ust. 3–4 PO; konfiguracja oddziałów w VULCAN (portal `rzeszowprojekt.edu.com.pl`) | rozstrzyganie remisów punktowych w tym oddziale (E1-D20); patrz niżej |
 | `przedmioty_punktowane` | dokładnie 2 przedmioty | art. 134 ust. 2 pkt 2 PO („do danego oddziału tej szkoły”); dyrektor ogłasza je do końca lutego (art. 154 ust. 4 pkt 3 PO); rozp. 464 §4 | punkty za oceny są liczone per oddział; źródło zróżnicowania rankingów między oddziałami (E1-D12) |
 
 Przedmioty punktowane:
 - polski i matematyka liczą się zawsze i **nie są** wpisywane do pola;
 - oba przedmioty pochodzą z puli obowiązkowych zajęć SP (słownik `Przedmiot`, 17 pozycji; bez edukacji zdrowotnej i religii/etyki — E1-O5);
 - muszą być różne od siebie oraz od polskiego i matematyki — sprawdzi to walidacja (E1-D8).
+
+## Kryteria ex-aequo
+
+Gdy kandydaci mają równą liczbę punktów, oddział stosuje swoją listę kryteriów **kolejno** — następne tylko przy dalszym remisie (E1-Z6). Gdy lista się wyczerpie, w rzeczywistości decyduje komisja; model zastępuje to losowaniem (ograniczenie systemu, E1-O7).
+
+| Rodzaj | Podstawa | Wylicza się z |
+| --- | --- | --- |
+| problemy zdrowotne | etap 2, art. 134 ust. 3 PO | `Kandydat.kryteria_remisowe` |
+| kryteria art. 131 ust. 2 | etap 3, art. 134 ust. 4 PO; łącznie, jednakowa wartość (art. 131 ust. 3) | `Kandydat.kryteria_remisowe` (liczba spełnionych) |
+| suma procentowa E8 | praktyka szkół (m.in. II, VI, VIII, IX, XIV LO, Technikum nr 1 i 9) | `Kandydat.wyniki_e8` |
+| punkty za osiągnięcia | praktyka szkół (m.in. II, V LO) | `Kandydat.osiagniecia` |
+| ocena z przedmiotu (wskazanego) | praktyka szkół (m.in. Technikum nr 7, 8) | `Kandydat.oceny` |
+| ocena zachowania | regulamin ZSEl | `Kandydat.zachowanie` |
+
+Domyślna lista `KRYTERIA_USTAWOWE` zawiera tylko etapy 2–3 (wariant „tylko ustawa”). Źródło praktyki: `agent-outputs/fact-check/2026-12-09-remisy-progi-rzeszow.md`.
 
 ## Przykład
 
