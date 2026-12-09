@@ -35,7 +35,7 @@ Metoda `obowiazujace_wnioski(runda)` zwraca dla każdego kandydata wniosek z dan
 | `max_oddzialow_w_szkole` | bez limitu | praktyka Rzeszowa; 1 = brzmienie art. 150 ust. 1 pkt 6 PO; E1-D17 |
 | `seed_losowania` | 0 | losowanie po wyczerpaniu kryteriów ex-aequo (E1-O7); wspólne dla wszystkich silników |
 
-## Reguły spójności (sprawdza walidacja, E1-D8)
+## Reguły spójności (sprawdza walidacja, E1-D8; pełna lista kodów: `walidacja.md`)
 
 - `szkola_id` każdego oddziału istnieje; id szkół, oddziałów i kandydatów są unikalne.
 - Każdy wniosek wskazuje istniejącego kandydata i istniejące oddziały.

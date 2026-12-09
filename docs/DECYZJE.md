@@ -33,7 +33,7 @@ Otwarte, niepodjęte decyzje nie są tu wpisywane — są w `etap-0/etap-0-wynik
 
 ## Etap 1 — prototypy (model danych, generator)
 
-Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`, `etap-1/model-wniosku.md`, `etap-1/model-naboru.md`.
+Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`, `etap-1/model-wniosku.md`, `etap-1/model-naboru.md`; walidacja i testy: `etap-1/walidacja.md`.
 
 ### Decyzje
 
@@ -46,7 +46,7 @@ Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`
 | E1-D5 | 2026-12-09 | Wpis na świadectwie może brzmieć „zwolniony” (np. drugi język obcy, §6a rozp. o ocenianiu). Sposób punktowania, gdy oddział punktuje taki przedmiot, ustala moduł reguł. | Rozp. 464 tego nie reguluje — decyzja reguł do opisania jako założenie. |
 | E1-D6 | 2026-12-09 | Osiągnięcie: identyfikator zawodów, rodzaj (organizator), zakres, szczebel, tytuł, dziedzina. Liczbę tytułów wylicza moduł reguł. | Tabela §6 ust. 1 rozp. 464 rozróżnia „jeden” i „dwa lub więcej” tytułów; §6 ust. 2 liczy raz osiągnięcia z tych samych zawodów. |
 | E1-D7 | 2026-12-09 | Ocena z religii/etyki jako pole opcjonalne; w regułach przełącznik (domyślnie: nie wlicza się do średniej). | Pozwala zbadać scenariusz wyroku TK U 11/24 (nieopublikowany). |
-| E1-D8 | 2026-12-09 | Walidacja dwupoziomowa: fizyczna w konstruktorze, prawna w osobnej funkcji. Walidacja i testy powstają po utworzeniu wszystkich modeli. | Można budować celowo błędne dane do testów. |
+| E1-D8 | 2026-12-09 | Walidacja dwupoziomowa: fizyczna w konstruktorze, prawna w osobnej funkcji. Walidacja i testy powstają po utworzeniu wszystkich modeli. | Można budować celowo błędne dane do testów. Zrealizowane: `etap-1/walidacja.md` (reguły i kody błędów, 50 testów). |
 | E1-D9 | 2026-12-09 | Numer losowy do remisów i popularność szkoły nie są polami modelu — należą do scenariusza/generatora. | Te same dane można uruchomić z wieloma losowaniami i rozkładami preferencji. |
 | E1-D10 | 2026-12-09 | Struktura płaska: oddział wskazuje szkołę przez `szkola_id`; całość zbiera kontener naboru. | Łatwa modyfikacja pojedynczego oddziału; mapowanie na tabele i pliki. |
 | E1-D11 | 2026-12-09 | Oddział ma etykietę profilu („mat-fiz”, zawód w technikum). | Nie wpływa na przydział; daje szerszy obraz w analizie wyników (podgrupy). |

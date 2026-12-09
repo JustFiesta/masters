@@ -23,7 +23,7 @@ Wynik: notatki z bibliografią (zweryfikowane fact-checkiem).
 - [X] Minimalny model danych: uczniowie, szkoły/oddziały, pojemności, preferencje, punkty — kandydat, szkoła, oddział, wniosek (`etap-1/model-*.md`, `src/nabor/model/`)
   - [X] Kontener naboru (szkoły, oddziały, kandydaci, wnioski, parametry) — `etap-1/model-naboru.md` (E1-D21)
   - [ ] Model wyniku przydziału (`Przydzial`)
-  - [ ] Walidacja i testy modeli (E1-D8)
+  - [X] Walidacja i testy modeli (E1-D8) — `etap-1/walidacja.md`; `uv run pytest` (50 testów)
 - [ ] Prosty generator danych syntetycznych
 - [ ] Szybkie implementacje 1–3 mechanizmów do porównania
 - [ ] Ręcznie przeliczone małe przykłady jako testy
@@ -101,4 +101,4 @@ Wynik: kod, surowe wyniki, opracowanie wyników.
 ## Dziennik postępów
 
 - 2026-12-02 — przygotowane repo: agenci i skille Claude Code; prezentacja założeń dla promotora.
-- 2026-12-09 — weryfikacja przepisów do modelu (fact-check na PDF z Dz.U.); projekt uv `nabor`; modele kandydata, szkoły/oddziału, wniosku i kontener naboru; rejestr `DECYZJE.md`; research + fact-check remisów i progów w Rzeszowie (portal naboru, 181 oddziałów, ok. 40 regulaminów); poprawki w `etap-0-wyniki.md` (art. 131 ust. 2, §3, art. 154 ust. 4, odesłania do decyzji etapu 1).
+- 2026-12-09 — weryfikacja przepisów do modelu (fact-check na PDF z Dz.U.); projekt uv `nabor`; modele kandydata, szkoły/oddziału, wniosku i kontener naboru; walidacja (21 reguł prawnych i powiązań) i 50 testów pytest; rejestr `DECYZJE.md`; research + fact-check remisów i progów w Rzeszowie (portal naboru, 181 oddziałów, ok. 40 regulaminów); poprawki w `etap-0-wyniki.md` (art. 131 ust. 2, §3, art. 154 ust. 4, odesłania do decyzji etapu 1).
