@@ -1,0 +1,292 @@
+"""Generator syntetycznego naboru (prototyp v0): szkoły → kandydaci → wnioski → Nabor.
+
+Deterministyczny: ten sam seed i te same parametry dają identyczny nabór.
+Opis, stan i lista rzeczy do dodania: docs/etap-1/generator.md. Kalibracja: kalibracja.py.
+"""
+
+import json
+from dataclasses import asdict, dataclass, field
+from functools import cache
+from datetime import datetime, timedelta
+from statistics import NormalDist
+
+import numpy as np
+
+from nabor.generator import kalibracja as K
+from nabor.model.kandydat import Kandydat, Osiagniecie
+from nabor.model.katalogi import (
+    KryteriumRemisowe,
+    Ocena,
+    Przedmiot,
+    PrzedmiotE8,
+    RodzajKryteriumExAequo,
+    RodzajZawodow,
+    Szczebel,
+    Tytul,
+    TypSzkoly,
+    Zachowanie,
+    Zakres,
+)
+from nabor.model.nabor import Nabor, ParametryNaboru
+from nabor.model.szkola import KRYTERIA_USTAWOWE, KryteriumExAequo, Oddzial, Szkola
+from nabor.model.wniosek import Wniosek
+
+WERSJA_GENERATORA = "0.2"
+NAZWA_TYPU = {
+    TypSzkoly.LICEUM: "Liceum Ogólnokształcące",
+    TypSzkoly.TECHNIKUM: "Technikum",
+    TypSzkoly.BRANZOWA_I_STOPNIA: "Branżowa Szkoła I stopnia",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ParametryScenariusza:
+    """Wejście generatora. Wartości domyślne: skala Rzeszowa 2026 (E1-D24) i założenia (E1-Z7).
+
+    liczba_szkol: liczba szkół każdego typu; None = jak w Rzeszowie 2026 (9 LO, 12 T, 4 BS).
+    kandydaci_na_miejsce: liczba kandydatów / liczba miejsc.
+    max_szkol: ile szkół wpisuje każdy kandydat (i limit prawny w naborze, art. 156 ust. 1).
+    max_oddzialow_we_wniosku: ile najlepszych oddziałów kandydat wpisuje w jednej szkole
+        (zachowanie generatora, nie limit prawny — limit prawny pozostaje bez ograniczeń).
+    waga_prestizu, waga_profilu, waga_poziomu, szum_preferencji: model preferencji (E1-D26).
+    """
+
+    seed: int = 0
+    liczba_szkol: dict[TypSzkoly, int] | None = None
+    kandydaci_na_miejsce: float = K.KANDYDACI_NA_MIEJSCE
+    max_szkol: int = 3
+    max_oddzialow_we_wniosku: int = 2
+    waga_prestizu: float = 0.3
+    waga_profilu: float = 1.0
+    waga_poziomu: float = 1.0
+    szum_preferencji: float = 0.5
+    udzial_szkol_z_kryteriami_praktyki: float = K.UDZIAL_SZKOL_Z_KRYTERIAMI_PRAKTYKI
+
+    def jako_slownik(self) -> dict:
+        d = asdict(self)
+        if self.liczba_szkol is not None:
+            d["liczba_szkol"] = {t.value: n for t, n in self.liczba_szkol.items()}
+        return d
+
+
+@dataclass
+class _Ukryte:
+    """Cechy ukryte — używane tylko w generatorze, nie trafiają do Nabor (E1-D9)."""
+
+    prestiz_szkoly: dict[str, float] = field(default_factory=dict)
+    orientacja_oddzialu: dict[str, np.ndarray] = field(default_factory=dict)
+
+
+def _losuj_z_wagami(rng: np.random.Generator, rozklad: dict):
+    wartosci = list(rozklad)
+    wagi = np.array([rozklad[w] for w in wartosci], dtype=float)
+    return wartosci[rng.choice(len(wartosci), p=wagi / wagi.sum())]
+
+
+def _progi(rozklad: dict[int, float]) -> tuple[list[int], np.ndarray]:
+    """Progi na skali N(0,1) dające zadany rozkład kategorii (np. ocen)."""
+    kategorie = sorted(rozklad)
+    skumulowane = np.cumsum([rozklad[k] for k in kategorie])[:-1]
+    return kategorie, np.array([NormalDist().inv_cdf(min(p, 1 - 1e-9)) for p in skumulowane])
+
+
+# --- 1. Szkoły i oddziały ----------------------------------------------------
+
+
+def _generuj_szkoly(p: ParametryScenariusza, rng: np.random.Generator, ukryte: _Ukryte):
+    liczba = p.liczba_szkol or {t: len(v) for t, v in K.PRESTIZ.items()}
+    szkoly, oddzialy = [], []
+    for typ, n in liczba.items():
+        for nr in range(1, n + 1):
+            sid = f"s{len(szkoly) + 1:03d}"
+            szkoly.append(Szkola(sid, f"{NAZWA_TYPU[typ]} nr {nr}", typ))
+            ukryte.prestiz_szkoly[sid] = float(rng.choice(K.PRESTIZ[typ]) + rng.normal(0, 5))
+
+            kryteria = KRYTERIA_USTAWOWE
+            if rng.random() < p.udzial_szkol_z_kryteriami_praktyki:
+                kryteria += (KryteriumExAequo(RodzajKryteriumExAequo.SUMA_PROCENT_E8),)
+                if rng.random() < 0.5:
+                    kryteria += (KryteriumExAequo(RodzajKryteriumExAequo.OCENA_Z_PRZEDMIOTU, Przedmiot.MATEMATYKA),)
+
+            profile = K.PROFILE[typ]
+            k = int(rng.choice(K.ODDZIALY_NA_SZKOLE[typ]))
+            kolejnosc = [int(i) for i in rng.permutation(len(profile))]
+            for j in range(k):
+                nazwa, orientacja, przedmioty = profile[kolejnosc[j % len(profile)]]
+                oid = f"{sid}-{chr(ord('a') + j)}"
+                oddzialy.append(Oddzial(
+                    id=oid,
+                    szkola_id=sid,
+                    profil=nazwa,
+                    pojemnosc=int(_losuj_z_wagami(rng, K.POJEMNOSCI[typ])),
+                    przedmioty_punktowane=przedmioty,
+                    kryteria_ex_aequo=kryteria,
+                ))
+                wektor = np.array(orientacja, dtype=float)
+                ukryte.orientacja_oddzialu[oid] = wektor / (np.linalg.norm(wektor) or 1.0)
+    return szkoly, oddzialy
+
+
+# --- 2. Kandydaci ------------------------------------------------------------
+
+
+@cache
+def _skala_e8(przedmiot: str) -> tuple[np.ndarray, np.ndarray, float]:
+    """Skala centylowa CKE dla przedmiotu: (wyniki %, centyle) oraz przesunięcie δ cechy ukrytej,
+    przy którym średni wynik równa się średniej docelowej (Rzeszów). Wynik ucznia = najmniejszy
+    wynik ze skali, którego centyl ≥ 100·Φ(cecha + δ) — transformacja kwantylowa (E1-D27)."""
+    dane = json.loads(K.ZRODLO_CENTYLI_E8.read_text(encoding="utf-8"))["centyle"][K.KLUCZ_CENTYLI_E8[przedmiot]]
+    wyniki = np.array([int(x) for x in dane], dtype=int)
+    centyle = np.array(list(dane.values()), dtype=float)
+    siatka = np.array([NormalDist().inv_cdf((i + 0.5) / 4000) for i in range(4000)])
+
+    def srednia(delta: float) -> float:
+        return float(_kwantyl(siatka + delta, wyniki, centyle).mean())
+
+    lo, hi = -3.0, 3.0
+    for _ in range(50):
+        sr = (lo + hi) / 2
+        lo, hi = (sr, hi) if srednia(sr) < K.E8_SREDNIA_DOCELOWA[przedmiot] else (lo, sr)
+    return wyniki, centyle, (lo + hi) / 2
+
+
+def _kwantyl(cecha: np.ndarray, wyniki: np.ndarray, centyle: np.ndarray) -> np.ndarray:
+    q = 100 * np.array([NormalDist().cdf(float(c)) for c in cecha])
+    return wyniki[np.minimum(np.searchsorted(centyle, q, side="left"), len(wyniki) - 1)]
+
+
+
+def _generuj_kandydatow(n: int, rng: np.random.Generator):
+    """Spójni kandydaci (E1-D13): zdolność z i orientacja o (ścisła, przyrodnicza, humanistyczna)."""
+    z = rng.normal(size=n)
+    o = rng.normal(size=(n, 3))
+
+    def cecha(waga_z: float, kierunek, szum_skala: float = 1.0):
+        kier = np.array(kierunek, dtype=float)
+        norma = np.linalg.norm(kier)
+        wklad_o = (o @ (kier / norma)) * 0.3 if norma else 0.0
+        waga_szumu = np.sqrt(max(1 - waga_z**2 - (0.09 if norma else 0.0), 0.05)) * szum_skala
+        return waga_z * z + wklad_o + waga_szumu * rng.normal(size=n)
+
+    e8 = {}
+    for przedmiot, kierunek in (
+        (PrzedmiotE8.JEZYK_POLSKI, K.ORIENTACJA_PRZEDMIOTU[Przedmiot.JEZYK_POLSKI]),
+        (PrzedmiotE8.MATEMATYKA, K.ORIENTACJA_PRZEDMIOTU[Przedmiot.MATEMATYKA]),
+        (PrzedmiotE8.JEZYK_OBCY, K.ORIENTACJA_PRZEDMIOTU[Przedmiot.JEZYK_OBCY]),
+    ):
+        wyniki, centyle, delta = _skala_e8(przedmiot.value)
+        e8[przedmiot] = _kwantyl(cecha(0.8, kierunek) + delta, wyniki, centyle)
+
+    kat_ocen, progi_ocen = _progi(K.ROZKLAD_OCEN)
+    oceny = {
+        przedmiot: np.array(kat_ocen)[np.searchsorted(progi_ocen, cecha(0.75, K.ORIENTACJA_PRZEDMIOTU[przedmiot]))]
+        for przedmiot in Przedmiot
+    }
+    kat_zach, progi_zach = _progi(K.ROZKLAD_ZACHOWANIA)
+    zachowanie = np.array(kat_zach)[np.searchsorted(progi_zach, cecha(0.4, (0, 0, 0)))]
+
+    logit = np.log(K.P_OSIAGNIECIE_SREDNIO / (1 - K.P_OSIAGNIECIE_SREDNIO))
+    p_osiagniecia = 1 / (1 + np.exp(-(logit + 1.0 * z)))
+
+    kandydaci = []
+    for i in range(n):
+        osiagniecia = ()
+        if rng.random() < p_osiagniecia[i]:
+            if rng.random() < 0.7:
+                osiagniecia = (Osiagniecie(
+                    zawody_id=f"zawody-{rng.integers(1, 40)}",
+                    rodzaj=RodzajZawodow.INNE_ZAWODY,
+                    zakres=[Zakres.WIEDZY, Zakres.SPORTOWY, Zakres.ARTYSTYCZNY][rng.integers(3)],
+                    szczebel=_losuj_z_wagami(rng, {Szczebel.POWIATOWY: 0.5, Szczebel.WOJEWODZKI: 0.35, Szczebel.KRAJOWY: 0.15}),
+                    tytul=Tytul.WYSOKIE_MIEJSCE,
+                ),)
+            else:
+                osiagniecia = (Osiagniecie(
+                    zawody_id=f"konkurs-kuratora-{rng.integers(1, 10)}",
+                    rodzaj=RodzajZawodow.KONKURS_KURATORA,
+                    zakres=Zakres.TEMATYCZNY,
+                    szczebel=Szczebel.WOJEWODZKI,
+                    tytul=Tytul.FINALISTA if rng.random() < 0.7 else Tytul.LAUREAT,
+                ),)
+        kryteria = frozenset(
+            KryteriumRemisowe(nazwa) for nazwa, pr in K.P_KRYTERIA_REMISOWE.items() if rng.random() < pr
+        )
+        kandydaci.append(Kandydat(
+            id=f"k{i + 1:05d}",
+            imie=K.IMIONA[rng.integers(len(K.IMIONA))],
+            nazwisko=K.NAZWISKA[rng.integers(len(K.NAZWISKA))],
+            wyniki_e8={p: int(v[i]) for p, v in e8.items()},
+            oceny={p: Ocena(int(v[i])) for p, v in oceny.items()},
+            zachowanie=Zachowanie(int(zachowanie[i])),
+            osiagniecia=osiagniecia,
+            wolontariat=bool(rng.random() < K.P_WOLONTARIAT),
+            kryteria_remisowe=kryteria,
+        ))
+    return kandydaci, z, o
+
+
+# --- 3. Wnioski --------------------------------------------------------------
+
+
+def _prestiz_na_skali_miejsc(oddzialy, ukryte: _Ukryte) -> np.ndarray:
+    """Prestiż oddziału jako pozycja na skali miejsc: kwantyl (ważony pojemnością) zamieniony na N(0,1).
+    Dzięki temu jest porównywalny ze zdolnością z kandydata (też N(0,1)): uczeń z kwantylu q
+    „pasuje” do oddziałów, nad którymi jest ok. q miejsc słabszych."""
+    prestiz = np.array([ukryte.prestiz_szkoly[od.szkola_id] for od in oddzialy])
+    pojemnosc = np.array([od.pojemnosc for od in oddzialy], dtype=float)
+    kolejnosc = np.argsort(prestiz, kind="stable")
+    srodek = (np.cumsum(pojemnosc[kolejnosc]) - pojemnosc[kolejnosc] / 2) / pojemnosc.sum()
+    wynik = np.empty(len(oddzialy))
+    wynik[kolejnosc] = [NormalDist().inv_cdf(q) for q in srodek]
+    return wynik
+
+
+def _generuj_wnioski(p, rng, kandydaci, z, o, oddzialy, ukryte: _Ukryte):
+    """Użyteczność oddziału (E1-D26):
+    u = waga_prestizu·prestiż − waga_poziomu·(prestiż − z)² + waga_profilu·dopasowanie profilu + szum.
+    prestiż i z na wspólnej skali N(0,1); kwadratowa kara za poziom sprawia, że słaby uczeń nie celuje
+    w szkoły elitarne, a mała premia za prestiż daje typową „ambicję” (cel nieco powyżej własnego poziomu)."""
+    prestiz = _prestiz_na_skali_miejsc(oddzialy, ukryte)
+    orientacja = np.stack([ukryte.orientacja_oddzialu[od.id] for od in oddzialy])  # m × 3
+    o_norm = o / np.linalg.norm(o, axis=1, keepdims=True)
+    u = (
+        p.waga_prestizu * prestiz[None, :]
+        - p.waga_poziomu * (prestiz[None, :] - z[:, None]) ** 2
+        + p.waga_profilu * (o_norm @ orientacja.T)
+        + p.szum_preferencji * rng.normal(size=(len(kandydaci), len(oddzialy)))
+    )
+
+    szkola_oddzialu = np.array([od.szkola_id for od in oddzialy])
+    szkoly = sorted(set(szkola_oddzialu))
+    indeksy_szkoly = {s: np.flatnonzero(szkola_oddzialu == s) for s in szkoly}
+    poczatek, okno = datetime(2026, 5, 18, 8, 0), datetime(2026, 6, 12, 15, 0) - datetime(2026, 5, 18, 8, 0)
+
+    wnioski = []
+    for i, k in enumerate(kandydaci):
+        najlepsze = {s: idx[np.argsort(-u[i, idx])][: p.max_oddzialow_we_wniosku] for s, idx in indeksy_szkoly.items()}
+        wybrane = sorted(najlepsze, key=lambda s: -u[i, najlepsze[s][0]])[: p.max_szkol]
+        lista = tuple(oddzialy[j].id for s in wybrane for j in najlepsze[s])
+        zlozono = poczatek + timedelta(seconds=int(rng.integers(int(okno.total_seconds()))))
+        wnioski.append(Wniosek(kandydat_id=k.id, oddzialy=lista, zlozono=zlozono))
+    return wnioski
+
+
+# --- Całość ------------------------------------------------------------------
+
+
+def generuj(p: ParametryScenariusza | None = None) -> Nabor:
+    """Generuje kompletny nabór: szkoły, oddziały, kandydatów i ich wnioski (runda główna, wersja 1)."""
+    p = p or ParametryScenariusza()
+    rng = np.random.default_rng(p.seed)
+    ukryte = _Ukryte()
+    szkoly, oddzialy = _generuj_szkoly(p, rng, ukryte)
+    liczba_kandydatow = round(p.kandydaci_na_miejsce * sum(od.pojemnosc for od in oddzialy))
+    kandydaci, z, o = _generuj_kandydatow(liczba_kandydatow, rng)
+    wnioski = _generuj_wnioski(p, rng, kandydaci, z, o, oddzialy, ukryte)
+    return Nabor(
+        szkoly=tuple(szkoly),
+        oddzialy=tuple(oddzialy),
+        kandydaci=tuple(kandydaci),
+        wnioski=tuple(wnioski),
+        parametry=ParametryNaboru(max_szkol=p.max_szkol, seed_losowania=p.seed),
+    )

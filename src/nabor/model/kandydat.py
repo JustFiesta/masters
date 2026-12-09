@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 
 from nabor.model.katalogi import (
     KryteriumRemisowe,
-    Ocena,
     PodstawaZwolnienia,
     Przedmiot,
     PrzedmiotE8,
@@ -53,8 +52,6 @@ class Kandydat:
 
     wyniki_e8: wynik procentowy (liczba całkowita 0–100, CKE); brak przedmiotu = zwolnienie.
     oceny: pełne świadectwo (wszystkie obowiązkowe zajęcia), także wpis „zwolniony”.
-    religia_etyka: opcjonalna ocena; poza średnią wg obecnego prawa (rozp. Dz.U. 2024 poz. 438),
-        trzymana na potrzeby scenariusza z wyrokiem TK (przełącznik w regułach).
     Wyróżnienie nie jest polem — wylicza się je z ocen i zachowania (§19 rozp. o ocenianiu).
     Laureat olimpiady to osiągnięcie + zwolnienie; 100% z E8 dolicza moduł reguł.
     """
@@ -69,7 +66,6 @@ class Kandydat:
     osiagniecia: tuple[Osiagniecie, ...] = ()
     wolontariat: bool = False
     kryteria_remisowe: frozenset[KryteriumRemisowe] = field(default_factory=frozenset)
-    religia_etyka: Ocena | None = None
 
     def __post_init__(self) -> None:
         # Walidacja fizyczna (E1-D8); prawną robi nabor.model.walidacja.

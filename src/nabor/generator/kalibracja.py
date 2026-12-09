@@ -1,0 +1,115 @@
+"""Stałe kalibracji generatora: jedno miejsce na liczby wzięte z danych lub przyjęte jako założenie.
+
+Szkoły — dane rzeczywiste: moduł statystyk VULCAN dla Rzeszowa, rok 2026, tylko oddziały
+ogólnodostępne z miejscami (data/zrodla/vulcan-rzeszow-stat-2024-2026.json; E1-D24).
+Kandydaci — E8 ze skali centylowej CKE 2026 (E1-D27); reszta TYMCZASOWA (E1-Z7).
+Opis i stan kalibracji: docs/etap-1/generator.md.
+"""
+
+from pathlib import Path
+
+from nabor.model.katalogi import Przedmiot, TypSzkoly
+
+# --- Szkoły: Rzeszów 2026, oddziały ogólnodostępne (E1-D24) -------------------
+
+# Liczba oddziałów w każdej szkole danego typu (empirycznie, 25 szkół, 111 oddziałów).
+ODDZIALY_NA_SZKOLE: dict[TypSzkoly, list[int]] = {
+    TypSzkoly.LICEUM: [1, 1, 3, 5, 6, 7, 7, 7, 9],
+    TypSzkoly.TECHNIKUM: [3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7],
+    TypSzkoly.BRANZOWA_I_STOPNIA: [1, 2, 2, 3],
+}
+
+# Pojemności oddziałów (wartość: liczba wystąpień). 17 = pół klasy (dwa zawody), 68 = grupa dwóch klas.
+POJEMNOSCI: dict[TypSzkoly, dict[int, int]] = {
+    TypSzkoly.LICEUM: {35: 7, 34: 27, 68: 5, 69: 4, 32: 1, 16: 2},
+    TypSzkoly.TECHNIKUM: {17: 14, 34: 23, 15: 2, 68: 2, 20: 3, 51: 3, 86: 1, 102: 1, 85: 1, 70: 1,
+                          35: 2, 56: 1, 14: 1, 9: 1, 12: 1},
+    TypSzkoly.BRANZOWA_I_STOPNIA: {15: 2, 30: 2, 85: 1, 17: 3},
+}
+
+# Prestiż szkoły = średnia punktów przyjętych w szkole (skala 0–200), po jednej wartości na szkołę.
+PRESTIZ: dict[TypSzkoly, list[float]] = {
+    TypSzkoly.LICEUM: [83, 124, 134, 159, 161, 162, 164, 170, 175],
+    TypSzkoly.TECHNIKUM: [93, 97, 100, 101, 103, 106, 108, 108, 110, 113, 141, 143],
+    TypSzkoly.BRANZOWA_I_STOPNIA: [51, 64, 64, 67],
+}
+
+# Udział miejsc zajętych przez zakwalifikowanych w 2026: 3358 / 3972 ≈ 0,85.
+# Liczba kandydatów w scenariuszu domyślnym = 0,9 × liczba miejsc (założenie, E1-Z7).
+KANDYDACI_NA_MIEJSCE = 0.9
+
+# Szkoły, które dopisują kryteria ex-aequo spoza ustawy (portal naboru 2026: ok. 9 z 25 szkół).
+UDZIAL_SZKOL_Z_KRYTERIAMI_PRAKTYKI = 0.35
+
+# --- Profile oddziałów ---------------------------------------------------------
+# Orientacja profilu: wektor (ścisła, przyrodnicza, humanistyczna). Przedmioty punktowane
+# wzorowane na najczęstszych zestawach z Rzeszowa 2026 (j. obcy + informatyka/geografia/biologia…).
+
+PROFILE: dict[TypSzkoly, list[tuple[str, tuple[float, float, float], tuple[Przedmiot, Przedmiot]]]] = {
+    TypSzkoly.LICEUM: [
+        ("mat-inf", (1, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.INFORMATYKA)),
+        ("mat-fiz", (1, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.FIZYKA)),
+        ("biol-chem", (0, 1, 0), (Przedmiot.BIOLOGIA, Przedmiot.CHEMIA)),
+        ("geo-ang", (0, 0.6, 0.4), (Przedmiot.JEZYK_OBCY, Przedmiot.GEOGRAFIA)),
+        ("hist-pol", (0, 0, 1), (Przedmiot.JEZYK_OBCY, Przedmiot.HISTORIA)),
+        ("hum-wos", (0, 0, 1), (Przedmiot.HISTORIA, Przedmiot.WOS)),
+    ],
+    TypSzkoly.TECHNIKUM: [
+        ("technik informatyk", (1, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.INFORMATYKA)),
+        ("technik elektronik", (1, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.FIZYKA)),
+        ("technik mechanik", (0.7, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.TECHNIKA)),
+        ("technik weterynarii", (0, 1, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.BIOLOGIA)),
+        ("technik logistyk", (0.3, 0.3, 0.3), (Przedmiot.JEZYK_OBCY, Przedmiot.GEOGRAFIA)),
+        ("technik ekonomista", (0.5, 0, 0.5), (Przedmiot.JEZYK_OBCY, Przedmiot.GEOGRAFIA)),
+    ],
+    TypSzkoly.BRANZOWA_I_STOPNIA: [
+        ("mechanik pojazdów", (0.5, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.TECHNIKA)),
+        ("kucharz", (0, 0.3, 0.3), (Przedmiot.JEZYK_OBCY, Przedmiot.GEOGRAFIA)),
+        ("fryzjer", (0, 0, 0.5), (Przedmiot.JEZYK_OBCY, Przedmiot.PLASTYKA)),
+    ],
+}
+
+# Orientacja przedmiotów ze świadectwa (ta sama przestrzeń co profile).
+ORIENTACJA_PRZEDMIOTU: dict[Przedmiot, tuple[float, float, float]] = {
+    Przedmiot.MATEMATYKA: (1, 0, 0), Przedmiot.FIZYKA: (1, 0, 0), Przedmiot.INFORMATYKA: (1, 0, 0),
+    Przedmiot.TECHNIKA: (0.6, 0, 0), Przedmiot.CHEMIA: (0.4, 0.6, 0), Przedmiot.BIOLOGIA: (0, 1, 0),
+    Przedmiot.GEOGRAFIA: (0, 0.7, 0.3), Przedmiot.PRZYRODA: (0, 1, 0),
+    Przedmiot.JEZYK_POLSKI: (0, 0, 1), Przedmiot.HISTORIA: (0, 0, 1), Przedmiot.WOS: (0, 0, 1),
+    Przedmiot.JEZYK_OBCY: (0, 0, 0.6), Przedmiot.DRUGI_JEZYK_OBCY: (0, 0, 0.6),
+    Przedmiot.MUZYKA: (0, 0, 0.3), Przedmiot.PLASTYKA: (0, 0, 0.3),
+    Przedmiot.WYCHOWANIE_FIZYCZNE: (0, 0, 0), Przedmiot.EDB: (0, 0, 0),
+}
+
+# --- Kandydaci: E8 (E1-D27) i pozostałe TYMCZASOWE (E1-Z7) ------------------------
+
+# Egzamin ósmoklasisty 2026 (E1-D27): kształt rozkładu = krajowa skala centylowa CKE (źródło
+# pierwotne, data/zrodla/cke-e8-2026-centyle.json; język obcy = angielski), przesunięta do średnich
+# Rzeszowa 2026 (dane WTÓRNE, Mapa Wyników CIE przez portale: 72,4 / 65,6 / 82,5).
+ZRODLO_CENTYLI_E8 = Path(__file__).resolve().parents[3] / "data" / "zrodla" / "cke-e8-2026-centyle.json"
+KLUCZ_CENTYLI_E8 = {"jezyk_polski": "jezyk_polski", "matematyka": "matematyka", "jezyk_obcy": "jezyk_angielski"}
+E8_SREDNIA_DOCELOWA = {"jezyk_polski": 72.4, "matematyka": 65.6, "jezyk_obcy": 82.5}
+
+# Rozkład ocen końcowych (2…6) — placeholder; ocena 1 nie występuje na świadectwie ukończenia.
+ROZKLAD_OCEN = {2: 0.05, 3: 0.20, 4: 0.35, 5: 0.30, 6: 0.10}
+
+# Rozkład ocen zachowania (1…6) — placeholder.
+ROZKLAD_ZACHOWANIA = {1: 0.01, 2: 0.04, 3: 0.10, 4: 0.25, 5: 0.35, 6: 0.25}
+
+# Osiągnięcia, wolontariat, kryteria remisowe — placeholder.
+P_OSIAGNIECIE_SREDNIO = 0.15
+P_WOLONTARIAT = 0.30
+P_KRYTERIA_REMISOWE = {
+    "problemy_zdrowotne": 0.02,
+    "wielodzietnosc": 0.15,
+    "niepelnosprawnosc_kandydata": 0.02,
+    "niepelnosprawnosc_rodzica": 0.03,
+    "niepelnosprawnosc_obojga_rodzicow": 0.005,
+    "niepelnosprawnosc_rodzenstwa": 0.02,
+    "samotne_wychowywanie": 0.08,
+    "piecza_zastepcza": 0.01,
+}
+
+IMIONA = ["Anna", "Maria", "Zofia", "Julia", "Maja", "Lena", "Jan", "Jakub", "Antoni", "Filip",
+          "Szymon", "Kacper", "Natalia", "Oliwia", "Mikołaj", "Wojciech"]
+NAZWISKA = ["Nowak", "Wójcik", "Kowalczyk", "Woźniak", "Mazur", "Krawczyk", "Kaczmarek", "Zając",
+            "Król", "Wieczorek", "Pawlak", "Michalak", "Sikora", "Baran", "Duda", "Pietrzak"]

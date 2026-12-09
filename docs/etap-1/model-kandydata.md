@@ -19,7 +19,6 @@ Kandydat to **same fakty z dokumentów** (świadectwo, zaświadczenie o wyniku E
 | `osiagniecia` | lista `Osiagniecie` | rozp. 464 §6; art. 132, 134 ust. 2 pkt 4 PO | punkty za osiągnięcia (limit 18); pierwszeństwo laureatów (E1-D6) |
 | `wolontariat` | tak/nie | rozp. 464 §7 | 3 pkt |
 | `kryteria_remisowe` | zbiór kryteriów | art. 134 ust. 3 (etap 2), art. 131 ust. 2 pkt 1–7 (etap 3) | rozstrzyganie remisów |
-| `religia_etyka` | ocena albo brak | rozp. Dz.U. 2024 poz. 438; wyrok TK U 11/24 | scenariusz „religia w średniej” (E1-D7) |
 
 Świadectwa z wyróżnieniem **nie ma** w modelu — wylicza je moduł reguł (E1-D3).
 
@@ -43,12 +42,12 @@ Kandydat to **same fakty z dokumentów** (świadectwo, zaświadczenie o wyniku E
 
 ## Słowniki
 
-- **Przedmioty (17):** obowiązkowe zajęcia ze świadectwa SP 2025/26 wg rozp. Dz.U. 2025 poz. 363 — polski, język obcy, drugi język obcy, muzyka, plastyka, historia, WOS, przyroda, geografia, biologia, chemia, fizyka, matematyka, informatyka, technika, WF, EDB. Bez edukacji zdrowotnej i religii/etyki (E1-O5).
+- **Przedmioty (17):** obowiązkowe zajęcia ze świadectwa SP 2025/26 wg rozp. Dz.U. 2025 poz. 363 — polski, język obcy, drugi język obcy, muzyka, plastyka, historia, WOS, przyroda, geografia, biologia, chemia, fizyka, matematyka, informatyka, technika, WF, EDB. Bez edukacji zdrowotnej i religii/etyki (E1-O5); religia/etyka nie występuje w modelu w ogóle (E1-D22).
 - **Kryteria remisowe (8):** problemy zdrowotne (etap 2) + 7 kryteriów art. 131 ust. 2.
 
 ## Weryfikacja przepisów
 
-Fact-check na tekstach aktów z Dz.U.: `agent-outputs/fact-check/2026-12-09-weryfikacja-model-kandydata.md`. Nadal niezweryfikowane: treść art. 44zw/44zx/44zz uso; skutki wyroku TK U 11/24.
+Fact-check na tekstach aktów z Dz.U.: `agent-outputs/fact-check/2026-12-09-weryfikacja-model-kandydata.md`. Nadal niezweryfikowane: treść art. 44zw/44zx/44zz uso.
 
 ## Poza modelem
 
