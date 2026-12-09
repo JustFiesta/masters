@@ -177,8 +177,8 @@ Oznaczenia: **[P]** pole wymagane przez przepis; **[D]** decyzja modelu.
 
 **Szkoła i oddział**
 - id szkoły, id oddziału **[D]**
-- pojemność **[P]** (parametr dyrektora; art. 154 ust. 4)
-- przedmioty punktowane dla oddziału: 2 zajęcia **[P]** (art. 134 ust. 2 pkt 2)
+- pojemność **[P]** (parametr dyrektora; podaje regulamin szkoły — PO nie określa; art. 154 ust. 4 dotyczy ogłaszania przedmiotów, nie miejsc — poprawka 2026-12-09)
+- przedmioty punktowane dla oddziału: 2 zajęcia **[P]** (art. 134 ust. 2 pkt 2; ogłaszane do końca lutego, art. 154 ust. 4 pkt 3)
 - typ oddziału: zwykły / dwujęzyczny / z predyspozycjami / inny **[P]** (art. 140, 134 ust. 5)
 - kryteria kwalifikacji: próg sprawdzianu **[P]**
 - schemat etapów: 3 etapy (art. 134) lub 2 etapy (art. 140 ust. 4) **[P]**

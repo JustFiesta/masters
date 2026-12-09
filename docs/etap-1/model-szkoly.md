@@ -1,0 +1,49 @@
+# Etap 1 — model szkoły i oddziału
+
+Opis modelu danych szkoły i oddziału: jakie fakty przechowujemy, z jakiego przepisu wynikają i do czego służą. Decyzje i założenia są w `docs/DECYZJE.md` (odesłania `E1-…`). Stan: 2026-12-09. Kod: `src/nabor/model/szkola.py`, słowniki: `src/nabor/model/katalogi.py`.
+
+## Zasada
+
+Szkoła i oddział to **fakty ustalane przez dyrektora lub organ prowadzący** (regulamin, ogłoszenie naboru), bez logiki prawnej (E1-D2). Struktura jest płaska: oddział wskazuje szkołę przez `szkola_id`, a całość zbiera kontener naboru (E1-D10). Obiekty są niezmienne; wariant sytuacji tworzy się kopią: `replace(oddzial, pojemnosc=25)`.
+
+Nie są polami modelu:
+- **popularność / prestiż szkoły** — założenie generatora do tworzenia preferencji, nie fakt o szkole (E1-D9);
+- **typ oddziału** — wszystkie oddziały są ogólnodostępne (art. 134 PO); pozostałe typy i ich sprawdziany są poza zakresem (E1-O6);
+- **lokalizacja** (E1-O2).
+
+## Szkoła
+
+| Pole | Typ | Podstawa | Do czego służy |
+| --- | --- | --- | --- |
+| `id` | tekst | — | identyfikator syntetyczny |
+| `nazwa` | tekst | — | czytelność wyników |
+| `typ` | liceum / technikum / branżowa I stopnia | art. 18 ust. 1 pkt 2 lit. a–c PO, art. 134 ust. 1 | generator (różne preferencje) i analiza podgrup; reguły przyjęcia są dla wszystkich trzech typów te same (art. 134) |
+
+## Oddział
+
+| Pole | Typ | Podstawa | Do czego służy |
+| --- | --- | --- | --- |
+| `id` | tekst | — | identyfikator unikalny w całym naborze; to oddział, nie szkoła, jest jednostką przydziału |
+| `szkola_id` | tekst | — | przynależność do szkoły; limit szkół we wniosku liczy się po szkołach (art. 156 ust. 1 PO) |
+| `profil` | tekst (np. „mat-fiz”, „technik informatyk”) | ustala dyrektor; nie jest kategorią prawną | analiza wyników w podgrupach; nie wpływa na przydział (E1-D11) |
+| `pojemnosc` | liczba całkowita > 0 | PO nie określa liczby miejsc w oddziale; podaje ją regulamin szkoły (np. regulamin I LO, pkt IV.13 — [WTÓRNE], etap-0-wyniki §1) | liczba miejsc; stała w trakcie naboru (E1-O4) |
+| `przedmioty_punktowane` | dokładnie 2 przedmioty | art. 134 ust. 2 pkt 2 PO („do danego oddziału tej szkoły”); dyrektor ogłasza je do końca lutego (art. 154 ust. 4 pkt 3 PO); rozp. 464 §4 | punkty za oceny są liczone per oddział; źródło zróżnicowania rankingów między oddziałami (E1-D12) |
+
+Przedmioty punktowane:
+- polski i matematyka liczą się zawsze i **nie są** wpisywane do pola;
+- oba przedmioty pochodzą z puli obowiązkowych zajęć SP (słownik `Przedmiot`, 17 pozycji; bez edukacji zdrowotnej i religii/etyki — E1-O5);
+- muszą być różne od siebie oraz od polskiego i matematyki — sprawdzi to walidacja (E1-D8).
+
+## Przykład
+
+```python
+Szkola(id="s1", nazwa="I LO", typ=TypSzkoly.LICEUM)
+Oddzial(id="s1-a", szkola_id="s1", profil="mat-fiz", pojemnosc=32,
+        przedmioty_punktowane=(Przedmiot.FIZYKA, Przedmiot.JEZYK_OBCY))
+```
+
+Kandydat do oddziału `s1-a` dostaje punkty za oceny z polskiego, matematyki, fizyki i języka obcego. Ten sam kandydat w oddziale biol-chem (biologia, chemia) może mieć inny wynik — dlatego ranking jest liczony per oddział.
+
+## Poza modelem
+
+Patrz `docs/DECYZJE.md`, etap 1: ograniczenia E1-O1–O6 (m.in. oddziały nieogólnodostępne, nieotwieranie oddziału, zmiany liczby miejsc, lokalizacja).
