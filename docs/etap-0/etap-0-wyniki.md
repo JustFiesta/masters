@@ -43,13 +43,13 @@ Podstawa: rozporządzenie MEN z 3.04.2025 (Dz.U. 2025 poz. 464), zmienione tylko
 
 | Składowa | Reguła | Limit | Źródło | Per oddział? |
 |---|---|---|---|---|
-| Egzamin ósmoklasisty | wynik w % × 0,35 (j. polski), × 0,35 (matematyka), × 0,30 (j. obcy nowożytny) | 100 | rozp. 464 §3 | nie (wspólne) |
+| Egzamin ósmoklasisty | wynik w % × 0,35 (j. polski), × 0,35 (matematyka), × 0,30 (j. obcy nowożytny) | 100 (wynika z rachunku; §3 podaje tylko mnożniki) | rozp. 464 §3 | nie (wspólne) |
 | Oceny na świadectwie | za każdą z 4 punktowanych ocen: celujący 18, bardzo dobry 17, dobry 14, dostateczny 8, dopuszczający 2. Punktowane: j. polski, matematyka i 2 zajęcia wskazane przez dyrektora **dla oddziału** | 72 | rozp. 464 §4; PO art. 134 ust. 2 pkt 2; art. 154 ust. 4 pkt 3 | **tak** (2 z 4 przedmiotów) |
 | Świadectwo z wyróżnieniem | 7 pkt | 7 | rozp. 464 §5 | nie |
 | Osiągnięcia (konkursy, tytuły) | §6 ust. 1 pkt 1–4: konkursy przedmiotowe, tematyczne, interdyscyplinarne — od 3 do 10 pkt zależnie od zasięgu i tytułu; pkt 5: inne zawody wiedzy, artystyczne, sportowe — międzynarodowy 4, krajowy 3, wojewódzki 2, powiatowy 1. Przy kilku osiągnięciach z tych samych zawodów, szczebla i zakresu liczy się najwyższe (§6 ust. 2) | 18 łącznie | rozp. 464 §6 ust. 1–2 | nie |
 | Aktywność społeczna, wolontariat | 3 pkt | 3 | rozp. 464 §7 | nie |
 
-**Maksimum: 100 + 72 + 7 + 18 + 3 = 200 pkt** (szkoły z art. 134). Zgodne z regulaminem ZSCKR Rzemień (pkt II.1) [WTÓRNE]. Dokładna tabela punktów z §6 ust. 1 pkt 1–4 nie jest przepisana w `zasady-rekrutacji.md` — trzeba ją przepisać z aktu przed implementacją.
+**Maksimum: 100 + 72 + 7 + 18 + 3 = 200 pkt** (szkoły z art. 134). Zgodne z regulaminem ZSCKR Rzemień (pkt II.1) [WTÓRNE] i z tekstem rozp. 464 [POTWIERDZONE: fact-check 2026-12-09, PDF z Dz.U.]. Pełna tabela §6 ust. 1 pkt 1–5 jest w `agent-outputs/fact-check/2026-12-09-weryfikacja-model-kandydata.md`. Zakres „od 3 do 10 pkt” dotyczy pkt 1–4; łącznie z pkt 5 zakres to 1–10 pkt.
 
 ### 2.2 Zwolnieni z egzaminu (§8 rozp. 464)
 
@@ -142,7 +142,7 @@ Zasady związane z etapami:
 
 1. **Etap 1:** łączny wynik punktowy i priorytety z sekcji 3.
 2. **Etap 2 (art. 134 ust. 3):** kandydaci z problemami zdrowotnymi ograniczającymi wybór kierunku, potwierdzone opinią poradni psychologiczno-pedagogicznej.
-3. **Etap 3 (art. 131 ust. 2–3, art. 134 ust. 4):** kryteria o jednakowej wadze. Materiał wymienia 5 z 7 pkt art. 131 ust. 2: wielodzietność rodziny, niepełnosprawność kandydata, niepełnosprawność rodzica lub rodzeństwa, samotne wychowywanie, piecza zastępcza. Pkt 6–7 nie są przytoczone w materiale.
+3. **Etap 3 (art. 131 ust. 2–3, art. 134 ust. 4):** kryteria o jednakowej wartości (art. 131 ust. 3). Art. 131 ust. 2 ma 7 pkt: (1) wielodzietność rodziny kandydata, (2) niepełnosprawność kandydata, (3) niepełnosprawność jednego z rodziców, (4) niepełnosprawność obojga rodziców, (5) niepełnosprawność rodzeństwa, (6) samotne wychowywanie kandydata w rodzinie, (7) objęcie kandydata pieczą zastępczą [POTWIERDZONE: fact-check 2026-12-09, PDF z Dz.U. 2026 poz. 820]. Do szkół ponadpodstawowych stosuje się tylko art. 131 ust. 2–3.
 4. **Oddziały dwujęzyczne (art. 140 ust. 4):** wariant 2-etapowy — po etapie 1 od razu kryteria z art. 131 ust. 2, bez etapu zdrowotnego.
 5. **Po etapie 3:** czy zostają remisy i jak się je rozstrzyga (losowanie, kolejność zgłoszeń, przyjęcie wszystkich) — [NIEWIADOMA] (0.2 i dokumentacja operatora).
 
@@ -172,7 +172,7 @@ Oznaczenia: **[P]** pole wymagane przez przepis; **[D]** decyzja modelu.
 - wolontariat: bool **[P]** (§7)
 - flagi: laureat/finalista olimpiady ogólnopolskiej, laureat konkursu przedmiotowego wojewódzkiego/ponadwojewódzkiego, laureat konkursu artystycznego **[P]** (art. 132, 134 ust. 2 pkt 4)
 - wynik sprawdzianu dwujęzycznego i kierunkowego **[P]** (art. 140, 134 ust. 5); skala: [NIEWIADOMA]
-- kryteria remisowe: wielodzietność, niepełnosprawność, samotne wychowywanie, piecza zastępcza, orzeczenie zdrowotne (etap 2) **[P]** (art. 131 ust. 2, art. 134 ust. 3)
+- kryteria remisowe: 7 kryteriów z art. 131 ust. 2 (sekcja 6.1) oraz problemy zdrowotne (etap 2) **[P]** (art. 131 ust. 2, art. 134 ust. 3)
 - zgłoszenie do oddziału dwujęzycznego **[D]**
 
 **Szkoła i oddział**
