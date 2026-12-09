@@ -7,19 +7,19 @@ Ostatnia aktualizacja: 2026-12-02
 
 ### Etap 0 — Research i rozpoznanie problemu
 
-- [ ] Zebrać oficjalne zasady rekrutacji (akty prawne, kuratorium, Rzeszów) dla wybranego roku
-- [ ] Ustalić, co wiadomo publicznie o mechanizmie przydziału w systemie referencyjnym (VULCAN)
-- [ ] Przegląd literatury dziedziny: School Choice / matching, własności i metryki przydziału, praktyka wdrożeń (bez algorytmów)
-- [ ] Katalog algorytmów dla School Choice z publikacjami, własnościami i oceną akceptowalności (w tym etycznej)
-- [ ] Odróżnić „wynik niesprawiedliwy, ale zgodny z regułami” od błędu mechanizmu — przykłady
-- [ ] Wybór algorytmów istotnych dla założeń pracy (Rzeszów, polskie przepisy) — moja decyzja
+- [X] Zebrać oficjalne zasady rekrutacji (akty prawne, kuratorium, Rzeszów) dla wybranego roku
+- [X] Ustalić, co wiadomo publicznie o mechanizmie przydziału w systemie referencyjnym (VULCAN) - NIC nie wiadomo i nie ma publicznie dostępnych informacji, trzeba ustalić własne referencje i porownać kilka algorymtow w warunkach polskich
+- [X] Przegląd literatury dziedziny: School Choice / matching, własności i metryki przydziału, praktyka wdrożeń (bez algorytmów)
+- [X] Katalog algorytmów dla School Choice z publikacjami, własnościami i oceną akceptowalności (w tym etycznej)
+- [] Odróżnić „wynik niesprawiedliwy, ale zgodny z regułami” od błędu mechanizmu — przykłady
+- [] Wybór algorytmów istotnych dla założeń pracy (Rzeszów, polskie przepisy) — moja decyzja
 
 Wynik: notatki z bibliografią (zweryfikowane fact-checkiem).
 
 ### Etap 1 — Prototypy (eksploracyjne)
 
-- [ ] Wybrać język/stos do poszczególnych modułów (decyzja)
-- [ ] Minimalny model danych: uczniowie, szkoły/oddziały, pojemności, preferencje, punkty
+- [X] Wybrać język/stos do poszczególnych modułów (decyzja)
+- [X] Minimalny model danych: uczniowie, szkoły/oddziały, pojemności, preferencje, punkty
 - [ ] Prosty generator danych syntetycznych
 - [ ] Szybkie implementacje 1–3 mechanizmów do porównania
 - [ ] Ręcznie przeliczone małe przykłady jako testy
