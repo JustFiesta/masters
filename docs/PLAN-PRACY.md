@@ -21,7 +21,8 @@ Wynik: notatki z bibliografią (zweryfikowane fact-checkiem).
 
 - [X] Wybrać język/stos do poszczególnych modułów (decyzja) — Python + uv + pytest dla danych i analizy; silniki mogą być w innym języku (E1-D1)
 - [X] Minimalny model danych: uczniowie, szkoły/oddziały, pojemności, preferencje, punkty — kandydat, szkoła, oddział, wniosek (`etap-1/model-*.md`, `src/nabor/model/`)
-  - [ ] Kontener naboru (szkoły, oddziały, kandydaci, wnioski, parametry)
+  - [X] Kontener naboru (szkoły, oddziały, kandydaci, wnioski, parametry) — `etap-1/model-naboru.md` (E1-D21)
+  - [ ] Model wyniku przydziału (`Przydzial`)
   - [ ] Walidacja i testy modeli (E1-D8)
 - [ ] Prosty generator danych syntetycznych
 - [ ] Szybkie implementacje 1–3 mechanizmów do porównania
@@ -100,4 +101,4 @@ Wynik: kod, surowe wyniki, opracowanie wyników.
 ## Dziennik postępów
 
 - 2026-12-02 — przygotowane repo: agenci i skille Claude Code; prezentacja założeń dla promotora.
-- 2026-12-09 — weryfikacja przepisów do modelu (fact-check na PDF z Dz.U.); projekt uv `nabor`; modele kandydata, szkoły/oddziału i wniosku; rejestr `DECYZJE.md`; research + fact-check remisów i progów w Rzeszowie (portal naboru, 181 oddziałów, ok. 40 regulaminów); poprawki w `etap-0-wyniki.md` (art. 131 ust. 2, §3, art. 154 ust. 4, odesłania do decyzji etapu 1).
+- 2026-12-09 — weryfikacja przepisów do modelu (fact-check na PDF z Dz.U.); projekt uv `nabor`; modele kandydata, szkoły/oddziału, wniosku i kontener naboru; rejestr `DECYZJE.md`; research + fact-check remisów i progów w Rzeszowie (portal naboru, 181 oddziałów, ok. 40 regulaminów); poprawki w `etap-0-wyniki.md` (art. 131 ust. 2, §3, art. 154 ust. 4, odesłania do decyzji etapu 1).

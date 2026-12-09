@@ -33,7 +33,7 @@ Otwarte, niepodjęte decyzje nie są tu wpisywane — są w `etap-0/etap-0-wynik
 
 ## Etap 1 — prototypy (model danych, generator)
 
-Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`, `etap-1/model-wniosku.md`.
+Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`, `etap-1/model-wniosku.md`, `etap-1/model-naboru.md`.
 
 ### Decyzje
 
@@ -59,6 +59,7 @@ Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`
 | E1-D18 | 2026-12-09 | Wniosek może być zmieniany w trakcie naboru jak w rzeczywistości (okno zmian po wynikach E8, nowy wniosek w postępowaniu uzupełniającym). Silnik rozgrywa rundę główną i rundy uzupełniające. | Model przechowuje wersje wniosku; sposób zmiany wniosku (strategia kandydata) modeluje generator. Rozstrzyga otwartą decyzję etap-0-wyniki §11 pkt 4. |
 | E1-D19 | 2026-12-09 | Każda wersja wniosku ma datę i godzinę złożenia (`zlozono`). | Dostępna od razu na potrzeby scenariuszy; obecnie nie wpływa na remisy — w Rzeszowie nie stosuje się kolejności zgłoszeń (E1-D20), a PO przewiduje ją tylko w art. 136 ust. 5, 141 ust. 5, 145 ust. 4, 146 ust. 2, 147 ust. 5 — nie dla szkół z art. 134. |
 | E1-D20 | 2026-12-09 | Każdy oddział ma własną listę „kryteriów ex-aequo”, jak w systemie VULCAN. Rodzaje: problemy zdrowotne (etap 2), kryteria art. 131 ust. 2 (etap 3), suma procentowa E8, punkty za osiągnięcia, ocena z przedmiotu, ocena zachowania. Domyślnie lista ustawowa (etapy 2–3). | Odwzorowuje praktykę Rzeszowa: portal `rzeszowprojekt.edu.com.pl` (181 oddziałów), ok. 40 regulaminów (`agent-outputs/fact-check/2026-12-09-remisy-progi-rzeszow.md`). Wszystkie kryteria wylicza się z istniejących faktów o kandydacie. Pozwala porównać wariant „tylko ustawa” z „praktyką szkół”. |
+| E1-D21 | 2026-12-09 | Kontener `Nabor` zbiera komplet danych jednego naboru przed przydziałem: szkoły, oddziały, kandydatów, wnioski (wszystkie wersje i rundy) oraz parametry naboru (`max_szkol`, `max_oddzialow_w_szkole`, `seed_losowania`). Jest wyjściem generatora i wejściem każdego silnika przydziału. | Jedno wejście dla różnych silników — wyniki porównywalne, bo każdy dostaje te same dane i to samo losowanie; jedno miejsce na komplet danych (zapis, odczyt, walidacja powiązań); standaryzacja formatu między modułami (podstawa kontraktu dane–silnik, E1-D1). Wynik silnika to osobny model `Przydzial`. |
 
 ### Założenia
 
