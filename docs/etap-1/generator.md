@@ -6,10 +6,14 @@ Stan: **v0.2 (2026-12-09)** — prosty generator jednej rundy głównej; E8 z ce
 
 ## Uruchomienie
 
-```
+```text
 uv run python -m nabor.generator --seed 1                            # podsumowanie + walidacja
 uv run python -m nabor.generator --seed 1 --wyjscie wyniki/nabor-seed1.json
 ```
+
+**Porównanie z rzeczywistością:** `uv run python -m nabor.generator.porownanie [--seedy N]` — zapisuje raport `porownanie-generator-rzeczywistosc.md` (ten folder) i liczby `data/porownania/generator-v<wersja>.json`. Historia wszystkich porównań i wniosków: [`porownania-historia.md`](porownania-historia.md). Po każdej zmianie generatora: uruchomić porównanie i dopisać wpis do historii.
+
+**Gdzie powstaje JSON:** tylko gdy podasz `--wyjscie`; ścieżka jest względna do katalogu, z którego uruchamiasz polecenie (z katalogu repo: `wyniki/nabor-seed1.json`; folder tworzy się sam). Bez `--wyjscie` nic nie jest zapisywane. Z Pythona: `nabor.io_json.zapisz(nabor, "wyniki/x.json")`.
 
 Opcje: `--kandydaci-na-miejsce`, `--max-szkol`. Pozostałe parametry przez `ParametryScenariusza` w Pythonie. Ten sam seed i parametry dają identyczny nabór (test). Folder `wyniki/` jest w `.gitignore`.
 
@@ -34,7 +38,7 @@ Wartości kalibracyjne (pojemności, prestiż, rozkłady ocen itd.) nie są para
 
 ## Przepływ
 
-```
+```text
 ParametryScenariusza ─► 1. szkoły i oddziały ─► 2. kandydaci ─► 3. wnioski ─► Nabor ─► JSON (nabor/v0)
 ```
 
@@ -43,6 +47,22 @@ Cechy ukryte (prestiż szkoły, orientacja oddziału, zdolność i orientacja ka
 ### 1. Szkoły i oddziały — dane rzeczywiste (E1-D24)
 
 Źródło: moduł statystyk VULCAN dla Rzeszowa, rok 2026, oddziały ogólnodostępne z miejscami (`data/zrodla/vulcan-rzeszow-stat-2024-2026.json`).
+
+#### Jak wybrano szkoły do kalibracji
+
+1. **Pobranie.** Publiczne API modułu statystyk VULCAN dla Rzeszowa (`rzeszow-stat.edu.com.pl`: `/api/turtle/school-offers`, `/api/turtle/offered-group-details/{id}/{rok}`), lata 2024–2026, 405 rekordów oddziałów. Do kalibracji użyto **roku 2026**: 31 szkół, 146 oddziałów, 4338 miejsc.
+2. **Filtr typu oddziału.** Tylko `specificType = GENERAL_AVAILABILITY` (oddziały ogólnodostępne, E1-O6). Odpadły oddziały sportowe i mistrzostwa sportowego (8), integracyjne (10), przygotowania wojskowego (2), dwujęzyczne (4) i międzynarodowy (1) — razem ok. 366 miejsc, które realnie istnieją, ale nie są modelowane.
+3. **Filtr miejsc.** Tylko oddziały z liczbą miejsc > 0 (10 oddziałów ogólnodostępnych w 2026 miało 0 miejsc — nie otwierano naboru).
+4. **Wynik:** 25 szkół, 111 oddziałów, 3972 miejsca, 3358 zakwalifikowanych.
+   - **Licea (9):** I, II, III, IV, VI, VII, VIII, IX, X LO.
+   - **Technika (12):** nr 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13.
+   - **Branżowe I stopnia (4):** nr 6, 8, 9, 11.
+   - Odpadło 6 szkół: V LO (tylko oddziały sportowe) i szkoły bez miejsc ogólnodostępnych w 2026 (m.in. XIV LO, branżowe nr 1 i nr 5).
+5. **Typ szkoły** ustalony z nazwy („Liceum” / „Technikum” / „Branżowa”).
+6. **Prestiż szkoły** = średnia z `averageScore` (średni wynik przyjętych) jej oddziałów.
+
+Ograniczenia: moduł obejmuje szkoły uczestniczące w naborze elektronicznym w Rzeszowie — nie sprawdzono, czy są wśród nich szkoły niepubliczne; dane z jednego roku; generator przejmuje 1:1 tylko liczbę szkół każdego typu (reszta losowana z list empirycznych, patrz „Uwaga o wierności Rzeszowowi”).
+
 
 | Wielkość | Rzeszów 2026 | Jak generowane |
 | --- | --- | --- |
@@ -80,7 +100,7 @@ Liczba kandydatów = 0,9 × liczba miejsc (w Rzeszowie 2026 zakwalifikowano 85% 
 
 ### 3. Wnioski — model preferencji (E1-D26)
 
-```
+```text
 u(kandydat, oddział) = w_prestiż·prestiż − w_poziom·(prestiż − z)² + w_profil·dopasowanie + szum
 ```
 
@@ -88,6 +108,15 @@ u(kandydat, oddział) = w_prestiż·prestiż − w_poziom·(prestiż − z)² + 
 - kwadratowa kara: słaby uczeń nie celuje w szkoły elitarne, mocny nie wybiera najsłabszych;
 - mała premia za prestiż (domyślnie 0,3) = typowa ambicja;
 - dopasowanie = zgodność orientacji kandydata i profilu oddziału.
+
+**Popularność oddziałów nie jest parametrem — wynika z preferencji.** `kandydaci_na_miejsce` ustala tylko łączną liczbę kandydatów (0,9 × wszystkie miejsca). Ilu chętnych przypada na miejsce w konkretnym oddziale, wynika z tego, jak kandydaci oceniają oddziały (prestiż, poziom, profil, szum). Porównanie z VULCAN 2026 (chętni = kandydaci, którzy wpisali oddział na dowolnej pozycji; kwantyle 0 / 10 / 25 / 50 / 75 / 90 / 100%):
+
+| Chętni na miejsce w oddziale | min | 10% | 25% | mediana | 75% | 90% | max |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| VULCAN Rzeszów 2026 | 1,1 | 2,2 | 3,1 | 4,8 | 8,8 | 11,1 | 22,6 |
+| Generator, seed 0 | 0,8 | 3,0 | 4,1 | 6,1 | 8,0 | 9,9 | 23,2 |
+
+Rozrzut popularności jest zbliżony; generator ma nieco węższy środek i mniej skrajnie obleganych oddziałów (5,3 wpisu na miejsce wobec 6,1 w VULCAN, bo realni kandydaci wpisują więcej oddziałów niż nasze 2 na szkołę). Uwaga: „chętni” w VULCAN mogą obejmować także kandydatów spoza Rzeszowa — semantyka pola niepotwierdzona.
 
 Kandydat wybiera 3 szkoły o najwyższej użyteczności (`max_szkol`), w każdej do 2 najlepszych oddziałów (`max_oddzialow_we_wniosku`), w blokach szkół (E1-D16). Data złożenia losowa w oknie 18.05–12.06.2026.
 
@@ -107,6 +136,7 @@ JSON `nabor/v0` (`src/nabor/io_json.py`): `format`, `meta` (wersja generatora, p
 | --- | --- | --- |
 | 1 | ~~E8 z centyli CKE~~ (zrobione, v0.2). Pozostaje: rozkład ocen na świadectwie (brak danych publicznych — raport UM Rzeszowa, wniosek o informację publiczną), ew. kształt rozkładu E8 dla Rzeszowa/województwa (OKE „Lokalizacja”) | E1-D25; zastąpić E1-Z7 |
 | 2 | Kalibracja preferencji na liczbie chętnych na miejsce z VULCAN (mediana ok. 4,8) i na progach | weryfikacja modelu preferencji |
+| 2a | **Rozkład ocen na świadectwie za niski:** wyróżnienia 20,6% kandydatów vs 56,1% zakwalifikowanych w VULCAN (P7 w `porownania-historia.md`) | skalibrować E1-Z7 na udział wyróżnień; uwzględnić, że VULCAN liczy wśród zakwalifikowanych |
 | 3 | Olimpiady, laureaci i zwolnienia z E8 (art. 44zx) | pierwszeństwo laureatów |
 | 4 | Wersje wniosku i runda uzupełniająca | E1-D18 |
 | 5 | Strategia kandydata (wniosek dopasowany do szans, progi z lat poprzednich) | E1-D18; progi w trakcie naboru nieznane |
