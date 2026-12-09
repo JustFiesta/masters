@@ -28,3 +28,8 @@ class Wniosek:
     zlozono: datetime
     runda: Runda = Runda.GLOWNA
     wersja: int = 1
+
+    def __post_init__(self) -> None:
+        # Walidacja fizyczna (E1-D8); prawną i powiązania robi nabor.model.walidacja.
+        if self.wersja < 1:
+            raise ValueError(f"wniosek {self.kandydat_id}: wersja {self.wersja} musi być ≥ 1")

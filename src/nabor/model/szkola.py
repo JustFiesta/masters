@@ -58,3 +58,8 @@ class Oddzial:
     pojemnosc: int
     przedmioty_punktowane: tuple[Przedmiot, Przedmiot]
     kryteria_ex_aequo: tuple[KryteriumExAequo, ...] = KRYTERIA_USTAWOWE
+
+    def __post_init__(self) -> None:
+        # Walidacja fizyczna (E1-D8); prawną robi nabor.model.walidacja.
+        if self.pojemnosc <= 0:
+            raise ValueError(f"{self.id}: pojemność {self.pojemnosc} musi być > 0")

@@ -26,6 +26,12 @@ class ParametryNaboru:
     max_oddzialow_w_szkole: int | None = None
     seed_losowania: int = 0
 
+    def __post_init__(self) -> None:
+        if self.max_szkol < 1:
+            raise ValueError(f"max_szkol={self.max_szkol} musi być ≥ 1")
+        if self.max_oddzialow_w_szkole is not None and self.max_oddzialow_w_szkole < 1:
+            raise ValueError(f"max_oddzialow_w_szkole={self.max_oddzialow_w_szkole} musi być ≥ 1")
+
 
 @dataclass(frozen=True, slots=True)
 class Nabor:
