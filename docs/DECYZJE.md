@@ -8,7 +8,7 @@ Rodzaje wpisów:
 - **O — ograniczenie:** świadomie poza zakresem modelu; do opisania w pracy.
 - **Odwołane:** wpis, który przestał obowiązywać.
 
-Otwarte, niepodjęte decyzje nie są tu wpisywane — są w `etap-0/etap-0-wyniki.md` §11 i `etap-0/obserwacje-0.2-referencja-i-metryki.md` §6.
+Otwarte, niepodjęte decyzje nie są tu wpisywane — są w `etap-0/etap-0-wyniki.md` §11 i `etap-0/obserwacje-0.2-referencja-i-metryki.md` §6. Gdy decyzja z tych list zostaje podjęta, wpis trafia tutaj, a w pliku etapu pojawia się odesłanie do jego identyfikatora.
 
 ---
 
@@ -33,7 +33,7 @@ Otwarte, niepodjęte decyzje nie są tu wpisywane — są w `etap-0/etap-0-wynik
 
 ## Etap 1 — prototypy (model danych, generator)
 
-Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`.
+Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`, `etap-1/model-wniosku.md`.
 
 ### Decyzje
 
@@ -53,6 +53,12 @@ Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`
 | E1-D12 | 2026-12-09 | Zróżnicowanie rankingów między oddziałami jest jawnym parametrem scenariusza generatora (np. jak różne przedmioty punktowane wybierają oddziały). | Przy identycznych rankingach wszystkich oddziałów DA, TTC i serial dictatorship dają ten sam przydział, stabilny i efektywny w sensie Pareto; konflikt sprawiedliwość–efektywność wynika ze zróżnicowania rankingów (por. `etap-0/etap-0-wyniki.md` §10.2). |
 | E1-D13 | 2026-12-09 | Dane syntetyczne mają być spójne: oceny, E8 i osiągnięcia wynikają ze wspólnych cech ucznia. | Wymaganie dla generatora (np. uczeń z ocenami dostatecznymi raczej nie jest laureatem olimpiady matematycznej). |
 | E1-D14 | 2026-12-09 | Podstawą weryfikacji przepisów jest tekst aktów z Dz.U. (PDF), m.in. PO — Dz.U. 2026 poz. 820, rozp. 464/2025. | Wyniki weryfikacji: `agent-outputs/fact-check/2026-12-09-weryfikacja-model-kandydata.md`. |
+| E1-D15 | 2026-12-09 | Wniosek jest osobnym obiektem (nie polem kandydata): id kandydata, uporządkowana lista oddziałów, data złożenia, runda, wersja. | Kandydat to stałe fakty; wniosek zmienia się w trakcie naboru (wersje, rundy). Te same osoby można uruchomić z różnymi wnioskami. |
+| E1-D16 | 2026-12-09 | Lista oddziałów we wniosku jest płaska; walidacja prawna sprawdza, że oddziały jednej szkoły stoją obok siebie (kolejność szkół, art. 150 ust. 1 pkt 5, art. 156 ust. 2 PO), z możliwością wyłączenia. | Wejście silników to jedna lista oddziałów; ranga szkoły i ranga oddziału są wyliczalne. |
+| E1-D17 | 2026-12-09 | Parametry naboru: `max_szkol` (domyślnie 3) i `max_oddzialow_w_szkole` (domyślnie bez limitu, jak w praktyce Rzeszowa; 1 = dosłowne brzmienie art. 150 ust. 1 pkt 6). | Należą do kontenera naboru, nie do wniosku. |
+| E1-D18 | 2026-12-09 | Wniosek może być zmieniany w trakcie naboru jak w rzeczywistości (okno zmian po wynikach E8, nowy wniosek w postępowaniu uzupełniającym). Silnik rozgrywa rundę główną i rundy uzupełniające. | Model przechowuje wersje wniosku; sposób zmiany wniosku (strategia kandydata) modeluje generator. Rozstrzyga otwartą decyzję etap-0-wyniki §11 pkt 4. |
+| E1-D19 | 2026-12-09 | Każda wersja wniosku ma datę i godzinę złożenia (`zlozono`). | Dostępna od razu na potrzeby scenariuszy; obecnie nie wpływa na remisy — w Rzeszowie nie stosuje się kolejności zgłoszeń (E1-D20), a PO przewiduje ją tylko w art. 136 ust. 5, 141 ust. 5, 145 ust. 4, 146 ust. 2, 147 ust. 5 — nie dla szkół z art. 134. |
+| E1-D20 | 2026-12-09 | Każdy oddział ma własną listę „kryteriów ex-aequo”, jak w systemie VULCAN. Rodzaje: problemy zdrowotne (etap 2), kryteria art. 131 ust. 2 (etap 3), suma procentowa E8, punkty za osiągnięcia, ocena z przedmiotu, ocena zachowania. Domyślnie lista ustawowa (etapy 2–3). | Odwzorowuje praktykę Rzeszowa: portal `rzeszowprojekt.edu.com.pl` (181 oddziałów), ok. 40 regulaminów (`agent-outputs/fact-check/2026-12-09-remisy-progi-rzeszow.md`). Wszystkie kryteria wylicza się z istniejących faktów o kandydacie. Pozwala porównać wariant „tylko ustawa” z „praktyką szkół”. |
 
 ### Założenia
 
@@ -62,6 +68,7 @@ Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`
 | E1-Z2 | 2026-12-09 | Warunki przyjęcia z art. 134 ust. 1 pkt 2–6 PO (zaświadczenia lekarskie, orzeczenia) spełnia każdy kandydat. | Filtry dokumentowe, nie kryteria rankingu. |
 | E1-Z3 | 2026-12-09 | Zgoda rodziców, stan zdrowia i obywatelstwo (art. 137 ust. 1, art. 143 ust. 1) nie są modelowane. | Brak wpływu na badane właściwości przydziału. |
 | E1-Z4 | 2026-12-09 | Wszyscy kandydaci to uczniowie bez orzeczenia o potrzebie kształcenia specjalnego. | Kryterium remisowe „niepełnosprawność kandydata” (art. 131 ust. 2 pkt 2) pozostaje — to inne orzeczenie. |
+| E1-Z6 | 2026-12-09 | Kryteria ex-aequo oddziału stosuje się kolejno: następne kryterium tylko przy dalszym remisie. Kryteria z art. 131 ust. 2 w etapie 3 liczą się łącznie, z jednakową wartością (art. 131 ust. 3). | Nie ustalono, czy silnik VULCAN stosuje listę kolejno czy łącznie; kolejność odpowiada brzmieniu regulaminów (np. ZS nr 1 pkt 3). |
 
 ### Ograniczenia
 
@@ -73,6 +80,7 @@ Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`
 | E1-O4 | 2026-12-09 | Bez zmian liczby miejsc w trakcie naboru (w tym w rekrutacji uzupełniającej). | Pojemność oddziału jest stałą wejściową. |
 | E1-O5 | 2026-12-09 | Edukacja zdrowotna i religia/etyka poza pulą przedmiotów punktowanych. | Rozp. Dz.U. 2025 poz. 363 (edukacja zdrowotna nieobowiązkowa w 2025/26) i 2024 poz. 438. |
 | E1-O6 | 2026-12-09 | Tylko oddziały ogólnodostępne (art. 134 PO). Poza zakresem: z predyspozycjami, dwujęzyczne, międzynarodowe, sportowe, mistrzostwa sportowego, przygotowania wojskowego, mundurowe, integracyjne dla kandydatów z orzeczeniem — oraz ich sprawdziany wstępne. | Dla algorytmu sprawdzian zmienia tylko dopuszczalność kandydata i zróżnicowanie rankingów — oba efekty kontroluje generator (E1-D12). Do opisania w pracy: model nie odtwarza proporcji miejsc w tych oddziałach w rzeczywistym naborze. |
+| E1-O7 | 2026-12-09 | **Ograniczenie systemu:** gdy lista kryteriów ex-aequo się wyczerpie, w rzeczywistości decyduje komisja rekrutacyjna (np. ZS nr 1 pkt 3; klauzule ogólne: I LO pkt IX.3, II LO, ZSEl §7.4). Swobodnej decyzji komisji nie da się odwzorować — model zastępuje ją losowaniem z numerem losowym ze scenariusza (E1-D9). | Losowanie nie jest praktyką Rzeszowa (brak w regulaminach i konfiguracji oddziałów) — to zastępstwo modelowe, do opisania w pracy. Remis po wyczerpaniu listy jest rzadki; wpływ sprawdzić w eksperymentach (np. liczba takich remisów). |
 
 ### Odwołane
 
@@ -82,3 +90,5 @@ Szczegółowy opis modeli: `etap-1/model-kandydata.md`, `etap-1/model-szkoly.md`
 | E1-X2 | 2026-12-09 | Typ oddziału jako słownik prawny (9 typów). | E1-O6 |
 | E1-X3 | 2026-12-09 | Encja `WynikSprawdzianu` (kandydat × szkoła) dodana razem z regułami typów nieogólnodostępnych. | E1-O6 |
 | E1-X4 | 2026-12-09 | Usunięcie etykiety profilu oddziału. | E1-D11 |
+| E1-X5 | 2026-12-09 | Wniosek bez daty złożenia, z możliwością dodania jej później. | E1-D19 |
+| E1-X6 | 2026-12-09 | E1-Z5 (tymczasowe): remis po etapie 3 rozstrzyga losowanie. | E1-D20, E1-Z6, E1-O7 |

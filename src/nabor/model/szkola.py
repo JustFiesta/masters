@@ -8,7 +8,7 @@ Odesłania E1-…: docs/DECYZJE.md.
 
 from dataclasses import dataclass
 
-from nabor.model.katalogi import Przedmiot, TypSzkoly
+from nabor.model.katalogi import Przedmiot, RodzajKryteriumExAequo, TypSzkoly
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +21,24 @@ class Szkola:
 
 
 @dataclass(frozen=True, slots=True)
+class KryteriumExAequo:
+    """Jedna pozycja listy kryteriów ex-aequo oddziału (E1-D20).
+
+    przedmiot: tylko dla OCENA_Z_PRZEDMIOTU, inaczej None.
+    """
+
+    rodzaj: RodzajKryteriumExAequo
+    przedmiot: Przedmiot | None = None
+
+
+KRYTERIA_USTAWOWE: tuple[KryteriumExAequo, ...] = (
+    KryteriumExAequo(RodzajKryteriumExAequo.PROBLEMY_ZDROWOTNE),
+    KryteriumExAequo(RodzajKryteriumExAequo.KRYTERIA_ART_131),
+)
+"""Lista ex-aequo wynikająca wyłącznie z ustawy (art. 134 ust. 3–4 PO) — wariant „tylko ustawa”."""
+
+
+@dataclass(frozen=True, slots=True)
 class Oddzial:
     """Oddział (klasa I), do którego kandydat składa wniosek.
 
@@ -30,6 +48,8 @@ class Oddzial:
     pojemnosc: liczba miejsc ustalona przez dyrektora; stała w trakcie naboru (E1-O4).
     przedmioty_punktowane: 2 obowiązkowe zajęcia wskazane przez dyrektora „do danego oddziału”
         (art. 134 ust. 2 pkt 2 PO). Polski i matematyka liczą się zawsze i nie są tu wpisywane.
+    kryteria_ex_aequo: lista kryteriów przy równej liczbie punktów, jak w systemie VULCAN
+        (E1-D20); stosowana kolejno (E1-Z6). Gdy się wyczerpie — losowanie (E1-O7).
     """
 
     id: str
@@ -37,3 +57,4 @@ class Oddzial:
     profil: str
     pojemnosc: int
     przedmioty_punktowane: tuple[Przedmiot, Przedmiot]
+    kryteria_ex_aequo: tuple[KryteriumExAequo, ...] = KRYTERIA_USTAWOWE

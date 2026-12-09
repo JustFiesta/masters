@@ -1,7 +1,8 @@
 # Plan pracy magisterskiej — todolista i stan
 
 Żywy dokument: etapy pracy, stan wiedzy, problemy, postępy. Aktualizuj przy każdej zmianie.
-Ostatnia aktualizacja: 2026-12-02
+Ostatnia aktualizacja: 2026-12-09
+Rejestr decyzji, założeń i ograniczeń wszystkich etapów: [`DECYZJE.md`](DECYZJE.md).
 
 ## Etapy
 
@@ -11,15 +12,17 @@ Ostatnia aktualizacja: 2026-12-02
 - [X] Ustalić, co wiadomo publicznie o mechanizmie przydziału w systemie referencyjnym (VULCAN) - NIC nie wiadomo i nie ma publicznie dostępnych informacji, trzeba ustalić własne referencje i porownać kilka algorymtow w warunkach polskich
 - [X] Przegląd literatury dziedziny: School Choice / matching, własności i metryki przydziału, praktyka wdrożeń (bez algorytmów)
 - [X] Katalog algorytmów dla School Choice z publikacjami, własnościami i oceną akceptowalności (w tym etycznej)
-- [] Odróżnić „wynik niesprawiedliwy, ale zgodny z regułami” od błędu mechanizmu — przykłady
-- [] Wybór algorytmów istotnych dla założeń pracy (Rzeszów, polskie przepisy) — moja decyzja
+- [ ] Odróżnić „wynik niesprawiedliwy, ale zgodny z regułami” od błędu mechanizmu — przykłady
+- [ ] Wybór algorytmów istotnych dla założeń pracy (Rzeszów, polskie przepisy) — moja decyzja
 
 Wynik: notatki z bibliografią (zweryfikowane fact-checkiem).
 
 ### Etap 1 — Prototypy (eksploracyjne)
 
-- [X] Wybrać język/stos do poszczególnych modułów (decyzja)
-- [X] Minimalny model danych: uczniowie, szkoły/oddziały, pojemności, preferencje, punkty
+- [X] Wybrać język/stos do poszczególnych modułów (decyzja) — Python + uv + pytest dla danych i analizy; silniki mogą być w innym języku (E1-D1)
+- [X] Minimalny model danych: uczniowie, szkoły/oddziały, pojemności, preferencje, punkty — kandydat, szkoła, oddział, wniosek (`etap-1/model-*.md`, `src/nabor/model/`)
+  - [ ] Kontener naboru (szkoły, oddziały, kandydaci, wnioski, parametry)
+  - [ ] Walidacja i testy modeli (E1-D8)
 - [ ] Prosty generator danych syntetycznych
 - [ ] Szybkie implementacje 1–3 mechanizmów do porównania
 - [ ] Ręcznie przeliczone małe przykłady jako testy
@@ -69,13 +72,20 @@ Wynik: kod, surowe wyniki, opracowanie wyników.
 - Podejście: algorytmiczne i implementacyjne, nacisk na skalowalność; bez UI i bez systemu produkcyjnego.
 - Dane syntetyczne, generowane (silnik generowania do utworzenia).
 - Iteracyjne podejście implementacji - prototyp wyskaluje się do finalnego projektu po zmianach w trakcie tworzenia.
+- Mechanizm VULCAN jest nieznany; referencja będzie założeniem wyboru (E0-D3).
+- Stos dla danych i analizy: Python + uv + pytest (E1-D1).
+- Zakres modelu: tylko oddziały ogólnodostępne, kandydaci bez orzeczeń o potrzebie kształcenia specjalnego (E1-O6, E1-Z4).
+- Silnik rozgrywa rundę główną i uzupełniające; wniosek zmienia się w trakcie naboru (E1-D18).
+- Remisy: każdy oddział ma listę kryteriów ex-aequo jak w VULCAN (także spoza ustawy), stosowaną kolejno; po jej wyczerpaniu losowanie zamiast decyzji komisji — ograniczenie systemu (E1-D20, E1-Z6, E1-O7).
 
 ### Niewiadome
 
 - zakres tematu po rozmowie etapie 3.
-- Mechanizm przydziału w systemie referencyjnym (nie zakładamy DA - po etapie 0).
+- Którą referencję przyjąć (np. DA, IA) — `etap-0/obserwacje-0.2-referencja-i-metryki.md` §6.
 - Aktualne zasady punktacji i pierwszeństwa (do weryfikacji w oficjalnych źródłach - po etapie 0).
-- Język i stos technologiczny.
+- Język silników przydziału i format kontraktu dane–silnik (architektura).
+- Progi: w trakcie naboru nieznane (pojawiają się na listach 14.07 i 20.07, art. 158 ust. 4 PO); progi z lat 2021–2026 są w module VULCAN `rzeszow-stat.edu.com.pl` — źródło do kalibracji generatora i strategii kandydatów.
+- Czy przyjęty w rundzie głównej może uczestniczyć w postępowaniu uzupełniającym — przepisy milczą.
 - Zawężenie tematu gdy rozrośnie się praca.
 - Przyjęte reguły rekrutacji i mechanizm referencyjny - po etapie 0.
 
@@ -90,3 +100,4 @@ Wynik: kod, surowe wyniki, opracowanie wyników.
 ## Dziennik postępów
 
 - 2026-12-02 — przygotowane repo: agenci i skille Claude Code; prezentacja założeń dla promotora.
+- 2026-12-09 — weryfikacja przepisów do modelu (fact-check na PDF z Dz.U.); projekt uv `nabor`; modele kandydata, szkoły/oddziału i wniosku; rejestr `DECYZJE.md`; research + fact-check remisów i progów w Rzeszowie (portal naboru, 181 oddziałów, ok. 40 regulaminów); poprawki w `etap-0-wyniki.md` (art. 131 ust. 2, §3, art. 154 ust. 4, odesłania do decyzji etapu 1).

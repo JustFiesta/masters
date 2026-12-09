@@ -125,6 +125,28 @@ class TypSzkoly(Enum):
     BRANZOWA_I_STOPNIA = "branzowa_szkola_i_stopnia"
 
 
+class RodzajKryteriumExAequo(Enum):
+    """Rodzaj kryterium z listy „kryteriów ex-aequo” oddziału w systemie naboru (E1-D20).
+
+    Pierwsze dwa to etapy ustawowe (art. 134 ust. 3–4 PO); pozostałe to praktyka szkół
+    w Rzeszowie spoza ustawy (portal rzeszowprojekt.edu.com.pl, fact-check 2026-12-09).
+    """
+
+    PROBLEMY_ZDROWOTNE = "problemy_zdrowotne"       # etap 2, art. 134 ust. 3
+    KRYTERIA_ART_131 = "kryteria_art_131"           # etap 3, art. 131 ust. 2 — łącznie, jednakowa wartość
+    SUMA_PROCENT_E8 = "suma_procent_e8"             # sumaryczny wynik procentowy egzaminu
+    PUNKTY_OSIAGNIECIA = "punkty_osiagniecia"       # punkty z rozp. 464 §6
+    OCENA_Z_PRZEDMIOTU = "ocena_z_przedmiotu"       # ocena ze wskazanego przedmiotu
+    OCENA_ZACHOWANIA = "ocena_zachowania"           # np. regulamin ZSEl
+
+
+class Runda(Enum):
+    """Runda naboru, w której złożono wniosek (art. 161 PO: postępowanie uzupełniające)."""
+
+    GLOWNA = "glowna"
+    UZUPELNIAJACA = "uzupelniajaca"
+
+
 class KryteriumRemisowe(Enum):
     """Kryteria rozstrzygania remisów.
 

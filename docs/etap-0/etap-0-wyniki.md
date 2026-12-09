@@ -14,7 +14,7 @@ Stan pozycji todo z `docs/PLAN-PRACY.md`, etap 0:
 | Nr | Pozycja | Stan | Uwagi |
 |---|---|---|---|
 | 0.1 | Zebrać oficjalne zasady rekrutacji (akty, kuratorium, Rzeszów) | częściowo | Rozp. 464 i PO (rozdz. 6) przeczytane. ZPKO1 (2026/27) w źródle pierwotnym. Brak aktu organu prowadzącego Rzeszowa. Brak zarządzenia na 2027/28 (stan 2026-12-02). |
-| 0.2 | Mechanizm przydziału w systemie referencyjnym (VULCAN) | nie zrobione | Są tylko cytaty z regulaminu I LO (pkt IV.4 g–h) i strony powiatu. Operator w Rzeszowie: potwierdzenie autora. Brak dokumentacji operatora. |
+| 0.2 | Mechanizm przydziału w systemie referencyjnym (VULCAN) | zamknięte jako niewykonalne (E0-D3, `docs/DECYZJE.md`) | Są tylko cytaty z regulaminu I LO (pkt IV.4 g–h) i strony powiatu. Operator w Rzeszowie: potwierdzenie autora. Brak dokumentacji operatora; referencja będzie założeniem wyboru. |
 | 0.3 | Przegląd literatury (School Choice, własności, praktyka) | częściowo | Pełne teksty 5 pozycji (wg fact-checku). Pozostałe pozycje ze streszczeń lub rekordów. Literatura polska: 2 pozycje. |
 | 0.4 | Katalog algorytmów z publikacjami, własnościami i akceptowalnością | zrobione (robocze) | Akceptowalność to wnioski własne, nie opinia prawna. Pełne teksty części prac nieczytane. |
 | 0.5 | Odróżnić „wynik niesprawiedliwy, ale zgodny z regułami” od błędu mechanizmu (przykłady) | nie zrobione | Przykłady na poziomie mechanizmów (algorytmy 3.1–3.7) istnieją. Brak scenariuszy na polskich regułach. |
@@ -144,7 +144,7 @@ Zasady związane z etapami:
 2. **Etap 2 (art. 134 ust. 3):** kandydaci z problemami zdrowotnymi ograniczającymi wybór kierunku, potwierdzone opinią poradni psychologiczno-pedagogicznej.
 3. **Etap 3 (art. 131 ust. 2–3, art. 134 ust. 4):** kryteria o jednakowej wartości (art. 131 ust. 3). Art. 131 ust. 2 ma 7 pkt: (1) wielodzietność rodziny kandydata, (2) niepełnosprawność kandydata, (3) niepełnosprawność jednego z rodziców, (4) niepełnosprawność obojga rodziców, (5) niepełnosprawność rodzeństwa, (6) samotne wychowywanie kandydata w rodzinie, (7) objęcie kandydata pieczą zastępczą [POTWIERDZONE: fact-check 2026-12-09, PDF z Dz.U. 2026 poz. 820]. Do szkół ponadpodstawowych stosuje się tylko art. 131 ust. 2–3.
 4. **Oddziały dwujęzyczne (art. 140 ust. 4):** wariant 2-etapowy — po etapie 1 od razu kryteria z art. 131 ust. 2, bez etapu zdrowotnego.
-5. **Po etapie 3:** czy zostają remisy i jak się je rozstrzyga (losowanie, kolejność zgłoszeń, przyjęcie wszystkich) — [NIEWIADOMA] (0.2 i dokumentacja operatora).
+5. **Po etapie 3:** czy zostają remisy i jak się je rozstrzyga (losowanie, kolejność zgłoszeń, przyjęcie wszystkich) — [NIEWIADOMA] (0.2 i dokumentacja operatora). PO nie przewiduje kolejności zgłoszeń dla szkół z art. 134 — występuje tylko w art. 136 ust. 5, 141 ust. 5, 145 ust. 4, 146 ust. 2, 147 ust. 5 [POTWIERDZONE: tekst Dz.U. 2026 poz. 820, fact-check 2026-12-09]. **Praktyka Rzeszowa** [POTWIERDZONE: portal naboru `rzeszowprojekt.edu.com.pl`, 181 oddziałów, oraz regulaminy szkół; `agent-outputs/fact-check/2026-12-09-remisy-progi-rzeszow.md`]: każdy oddział ma w systemie listę „kryteriów ex-aequo”. Po kryterium zdrowotnym i kryteriach z art. 131 ust. 2 wiele szkół dodaje kryteria spoza ustawy: sumaryczny wynik procentowy E8 (m.in. II, VI, VIII, IX, XIV LO, Technikum nr 1 i 9, LO Sióstr Pijarek i Prezentek), punkty za osiągnięcia (m.in. II, V LO), ocenę z przedmiotu (m.in. Technikum nr 7 i 8). Ostatecznie decyduje komisja rekrutacyjna (np. ZS nr 1 pkt 3; klauzule ogólne: I LO pkt IX.3, II LO, ZSEl §7.4). Losowania ani kolejności zgłoszeń nie ma w żadnym z ok. 40 regulaminów ani w konfiguracji oddziałów. Nieustalone: czy silnik stosuje kryteria ex-aequo kolejno czy łącznie. Model: lista per oddział (E1-D20), stosowana kolejno (E1-Z6), na końcu losowanie jako zastępstwo decyzji komisji (E1-O7).
 
 ### 6.2 Niezgodności regulaminów szkół z ustawą
 
@@ -186,11 +186,12 @@ Oznaczenia: **[P]** pole wymagane przez przepis; **[D]** decyzja modelu.
 **Lista preferencji ucznia**
 - do 3 szkół, uporządkowana **[P]** (art. 156 ust. 1–2; limit może zmienić organ)
 - w każdej szkole: uporządkowany wybór oddziałów **[D]** (praktyka systemu, nie przepis; ustawa mówi o „wybranym oddziale")
+- model wniosku przyjęty w etapie 1: płaska lista oddziałów, data złożenia, runda, wersja (E1-D15–D19; `docs/etap-1/model-wniosku.md`)
 
 **Wynik przydziału**
 - uczeń, oddział lub brak, etap przydziału, punkty, ranga przydziału (numer wyboru), status (zakwalifikowany / przyjęty / uzupełniający) **[D]**, z nawiązaniem do list z art. 158 **[P]**
 
-**Parametry eksperymentu [D]:** rozkłady danych syntetycznych, liczba oddziałów, czy modelować rundę uzupełniającą, seed losowania remisów.
+**Parametry eksperymentu [D]:** rozkłady danych syntetycznych, liczba oddziałów, seed losowania remisów. Runda uzupełniająca jest modelowana (E1-D18).
 
 ---
 
@@ -283,9 +284,9 @@ Wydajność (czas, pamięć, skalowanie) jest poza zakresem tej sekcji (etap 2).
 1. **Punkty per oddział (zasady 5.6):** czy model traktuje priorytet jako punkty per oddział (zgodnie z art. 134 ust. 2 pkt 2) — proponowane.
 2. **Kodowanie priorytetu:** jedna liczba (leksykograficznie: pierwszeństwo z art. 132, punkty, etapy remisów) czy osobne klasy priorytetu (algorytmy 8.2).
 3. **Dwujęzyczne:** wariant 2-etapowy (art. 140 ust. 4) czy 3-etapowy (jak w art. 134). Skala sprawdzianu i jego progi.
-4. **Runda uzupełniająca:** czy model ją obejmuje i czy kandydat przyjęty w głównej rundzie może wziąć w niej udział (zasady 2.5; algorytmy 4.7).
-5. **Remisy po etapie 3:** metoda rozstrzygania (losowanie, przyjęcie wszystkich, kolejność zgłoszeń) — wymaga 0.2 lub dokumentacji operatora.
-6. **Mechanizm referencyjny (0.2):** czy modelować VULCAN jako nieznany, czy przyjąć założenie (np. IA, DA) do porównania.
+4. **Runda uzupełniająca:** ~~czy model ją obejmuje~~ — **rozstrzygnięte: tak (E1-D18)**. Otwarte: czy kandydat przyjęty w głównej rundzie może wziąć w niej udział (zasady 2.5; algorytmy 4.7).
+5. **Remisy po etapie 3:** metoda rozstrzygania (losowanie, przyjęcie wszystkich, kolejność zgłoszeń). **Rozstrzygnięte:** lista kryteriów ex-aequo per oddział jak w VULCAN (E1-D20), kolejno (E1-Z6), na końcu losowanie zamiast decyzji komisji (E1-O7).
+6. **Mechanizm referencyjny (0.2):** ~~czy modelować VULCAN jako nieznany~~ — mechanizm VULCAN jest nieznany (E0-D3). Otwarte: które założenie przyjąć jako referencję (np. IA, DA) — `obserwacje-0.2-referencja-i-metryki.md` §6.
 7. **Scenariusze niesprawiedliwości zgodnej z regułami (0.5):** czy przygotować je na polskich regułach, czy na przykładach z literatury.
 8. **Wybór algorytmów (0.6):** które z listy z sekcji 9 wchodzą do prototypu.
 9. **Miara JE:** liczba uczniów z JE czy liczba par; czy używać „możliwej do uniknięcia” zazdrości (ETTC).
