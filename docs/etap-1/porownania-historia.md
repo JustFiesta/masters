@@ -108,3 +108,30 @@ Pełne tabele: [`porownanie-generator-rzeczywistosc.md`](porownanie-generator-rz
 | Olimpijczycy | 2,1% zakwalifikowanych | — (nie generowane) |
 
 Wniosek: struktura szkół i popyt zgodne; **udział wyróżnień wyraźnie zaniżony** — założony rozkład ocen (E1-Z7: 2/3/4/5/6 = 5/20/35/30/10%) jest prawdopodobnie za niski dla Rzeszowa. Zastrzeżenie: VULCAN liczy wyróżnienia wśród zakwalifikowanych (lepsza część kandydatów), generator wśród wszystkich; nie wiadomo, ilu kandydatów nie zakwalifikowano. Do decyzji: skalibrować rozkład ocen na ten wskaźnik (pozycja w „Do dodania” w `generator.md`).
+
+---
+
+## 2026-12-10
+
+### P8. Kalibracja v0.3: wyróżnienia i popyt (10 seedów)
+
+Zmiany od v0.2: oceny przesunięte automatycznie do 53% wyróżnień (E1-D28, E1-Z8; zachowanie 80% ≥ bardzo dobre); liczba oddziałów na szkołę we wniosku losowa, średnio 2,3 (E1-D30); `waga_prestizu` 0,3 → 1,2 (E1-D30). Pełne tabele: [`porownanie-generator-rzeczywistosc.md`](porownanie-generator-rzeczywistosc.md), liczby: `data/porownania/generator-v0.3.json`.
+
+| Wskaźnik | VULCAN / rzeczywistość | v0.2 | v0.3 |
+| --- | --- | --- | --- |
+| Świadectwa z wyróżnieniem | 56,1% zakwalifikowanych | 20,6% kandydatów | 53,3% (52,0–55,1) kandydatów |
+| Wpisy na miejsce | 6,07 | 5,32 | 6,01 |
+| Chętni na miejsce: mediana | 4,76 | 5,87 | 5,79 |
+| Chętni na miejsce: 10 / 25 / 75 / 90% | 2,24 / 3,15 / 8,8 / 11,09 | — | 1,8 / 3,33 / 9,46 / 12,92 |
+| Chętni na miejsce: max | 22,59 | 19,75 | 26,26 |
+| Chętni na miejsce: LO / T / BS | 8,86 / 3,9 / 1,63 | ok. 6,6 / 5,7 / 3,5 (seedy 0–2) | 8,48 / 4,12 / 1,35 |
+
+Jak dobrano parametry (seedy 0–3, średnio 2,3 oddziału na szkołę; błąd = średni |log| stosunku kwantyli 10–90% do VULCAN):
+
+| `waga_prestizu` | 0,3 | 0,8 | **1,2** | 1,5 |
+| --- | --- | --- | --- | --- |
+| błąd (szum 0,5) | 0,234 | 0,150 | **0,132** | 0,168 |
+
+Sprawdzono też wspólny dla wszystkich kandydatów losowy składnik atrakcyjności oddziału: przy σ = 0,15 błąd spada nieznacznie (0,115), ale maksimum rośnie do ok. 36, a przy σ ≥ 0,3 do 39–70. Odrzucone (zbędny parametr). Sama liczba oddziałów na szkołę: 2 → 5,3 wpisu i mediana 5,9; 3 → 7,9 i 9,0, więc potrzebny był drugi parametr.
+
+Wniosek: wpisy na miejsce, popyt według typów szkół i wyróżnienia są zgodne z VULCAN. Mediana chętnych na miejsce pozostaje ok. 1 wyżej niż w VULCAN, a dolny ogon (10%) jest niższy. Realny rozkład jest szerszy w środku niż wynika z modelu. Uwaga: skoro rozkład ocen jest kalibrowany na wyróżnienia, ten wskaźnik nie jest już niezależnym sprawdzianem. Obserwacja: 67% pierwszych wyborów trafia do LO, które mają 47% miejsc. Część kandydatów nie dostanie się do pierwszego wyboru; sprawdzić po implementacji silnika (zapełnienie BS w VULCAN: 57%).

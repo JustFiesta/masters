@@ -31,7 +31,7 @@ from nabor.model.nabor import Nabor, ParametryNaboru
 from nabor.model.szkola import KRYTERIA_USTAWOWE, KryteriumExAequo, Oddzial, Szkola
 from nabor.model.wniosek import Wniosek
 
-WERSJA_GENERATORA = "0.2"
+WERSJA_GENERATORA = "0.3"
 NAZWA_TYPU = {
     TypSzkoly.LICEUM: "Liceum Ogólnokształcące",
     TypSzkoly.TECHNIKUM: "Technikum",
@@ -46,17 +46,21 @@ class ParametryScenariusza:
     liczba_szkol: liczba szkół każdego typu; None = jak w Rzeszowie 2026 (9 LO, 12 T, 4 BS).
     kandydaci_na_miejsce: liczba kandydatów / liczba miejsc.
     max_szkol: ile szkół wpisuje każdy kandydat (i limit prawny w naborze, art. 156 ust. 1).
-    max_oddzialow_we_wniosku: ile najlepszych oddziałów kandydat wpisuje w jednej szkole
-        (zachowanie generatora, nie limit prawny — limit prawny pozostaje bez ograniczeń).
+    srednio_oddzialow_na_szkole: średnia liczba najlepszych oddziałów, które kandydat wpisuje w jednej
+        szkole; liczba losowana per kandydat: 1 + Poisson(średnio − 1) (E1-D30).
+    max_oddzialow_we_wniosku: górny limit tej liczby (zachowanie generatora, nie limit prawny).
     waga_prestizu, waga_profilu, waga_poziomu, szum_preferencji: model preferencji (E1-D26).
+    seed_losowania: ziarno losowania remisów w silniku (E1-O7, E1-D31); None = równe seed.
     """
 
     seed: int = 0
+    seed_losowania: int | None = None
     liczba_szkol: dict[TypSzkoly, int] | None = None
     kandydaci_na_miejsce: float = K.KANDYDACI_NA_MIEJSCE
     max_szkol: int = 3
-    max_oddzialow_we_wniosku: int = 2
-    waga_prestizu: float = 0.3
+    srednio_oddzialow_na_szkole: float = 2.3
+    max_oddzialow_we_wniosku: int = 6
+    waga_prestizu: float = 1.2
     waga_profilu: float = 1.0
     waga_poziomu: float = 1.0
     szum_preferencji: float = 0.5
@@ -156,17 +160,57 @@ def _kwantyl(cecha: np.ndarray, wyniki: np.ndarray, centyle: np.ndarray) -> np.n
 
 
 
+def _cecha(z: np.ndarray, o: np.ndarray, rng: np.random.Generator, waga_z: float, kierunek) -> np.ndarray:
+    """Cecha ukryta ~ N(0, 1): waga_z·z + wkład orientacji (0,3 w kierunku przedmiotu) + szum."""
+    kier = np.array(kierunek, dtype=float)
+    norma = np.linalg.norm(kier)
+    wklad_o = (o @ (kier / norma)) * 0.3 if norma else 0.0
+    waga_szumu = np.sqrt(max(1 - waga_z**2 - (0.09 if norma else 0.0), 0.05))
+    return waga_z * z + wklad_o + waga_szumu * rng.normal(size=len(z))
+
+
+def _cechy_swiadectwa(z, o, rng) -> tuple[dict, np.ndarray]:
+    """Cechy ukryte ocen (po jednej na przedmiot) i oceny zachowania (już jako kategorie 1–6)."""
+    cechy_ocen = {p: _cecha(z, o, rng, 0.75, K.ORIENTACJA_PRZEDMIOTU[p]) for p in Przedmiot}
+    kat_zach, progi_zach = _progi(K.ROZKLAD_ZACHOWANIA)
+    zachowanie = np.array(kat_zach)[np.searchsorted(progi_zach, _cecha(z, o, rng, K.WAGA_Z_ZACHOWANIA, (0, 0, 0)))]
+    return cechy_ocen, zachowanie
+
+
+def _oceny(cechy_ocen: dict, delta: float) -> dict:
+    """Oceny 2–6: cecha przesunięta o δ, pocięta progami kształtu K.ROZKLAD_OCEN."""
+    kat_ocen, progi_ocen = _progi(K.ROZKLAD_OCEN)
+    return {p: np.array(kat_ocen)[np.searchsorted(progi_ocen, c + delta)] for p, c in cechy_ocen.items()}
+
+
+def _udzial_wyroznien(oceny: dict, zachowanie: np.ndarray) -> float:
+    """§19 rozp. o ocenianiu: średnia ocen ≥ 4,75 i zachowanie ≥ bardzo dobre (średnia ze wszystkich
+    obowiązkowych zajęć ze świadectwa — uproszczenie do czasu modułu reguł)."""
+    srednia = np.mean(np.stack(list(oceny.values())), axis=0)
+    return float(np.mean((srednia >= K.PROG_SREDNIEJ_WYROZNIENIA - 1e-9) & (zachowanie >= K.MIN_ZACHOWANIE_WYROZNIENIA)))
+
+
+@cache
+def _przesuniecie_ocen() -> float:
+    """δ ocen (E1-D28): bisekcja na stałej próbie (K.SEED_KALIBRACJI), tak by udział wyróżnień
+    = K.UDZIAL_WYROZNIEN_DOCELOWY. Jak δ dla E8 — kształt rozkładu zostaje, przesuwa się poziom."""
+    rng = np.random.default_rng(K.SEED_KALIBRACJI)
+    z, o = rng.normal(size=K.PROBA_KALIBRACJI), rng.normal(size=(K.PROBA_KALIBRACJI, 3))
+    cechy_ocen, zachowanie = _cechy_swiadectwa(z, o, rng)
+    lo, hi = -3.0, 3.0
+    for _ in range(40):
+        sr = (lo + hi) / 2
+        lo, hi = (sr, hi) if _udzial_wyroznien(_oceny(cechy_ocen, sr), zachowanie) < K.UDZIAL_WYROZNIEN_DOCELOWY else (lo, sr)
+    return (lo + hi) / 2
+
+
 def _generuj_kandydatow(n: int, rng: np.random.Generator):
     """Spójni kandydaci (E1-D13): zdolność z i orientacja o (ścisła, przyrodnicza, humanistyczna)."""
     z = rng.normal(size=n)
     o = rng.normal(size=(n, 3))
 
-    def cecha(waga_z: float, kierunek, szum_skala: float = 1.0):
-        kier = np.array(kierunek, dtype=float)
-        norma = np.linalg.norm(kier)
-        wklad_o = (o @ (kier / norma)) * 0.3 if norma else 0.0
-        waga_szumu = np.sqrt(max(1 - waga_z**2 - (0.09 if norma else 0.0), 0.05)) * szum_skala
-        return waga_z * z + wklad_o + waga_szumu * rng.normal(size=n)
+    def cecha(waga_z: float, kierunek):
+        return _cecha(z, o, rng, waga_z, kierunek)
 
     e8 = {}
     for przedmiot, kierunek in (
@@ -177,13 +221,8 @@ def _generuj_kandydatow(n: int, rng: np.random.Generator):
         wyniki, centyle, delta = _skala_e8(przedmiot.value)
         e8[przedmiot] = _kwantyl(cecha(0.8, kierunek) + delta, wyniki, centyle)
 
-    kat_ocen, progi_ocen = _progi(K.ROZKLAD_OCEN)
-    oceny = {
-        przedmiot: np.array(kat_ocen)[np.searchsorted(progi_ocen, cecha(0.75, K.ORIENTACJA_PRZEDMIOTU[przedmiot]))]
-        for przedmiot in Przedmiot
-    }
-    kat_zach, progi_zach = _progi(K.ROZKLAD_ZACHOWANIA)
-    zachowanie = np.array(kat_zach)[np.searchsorted(progi_zach, cecha(0.4, (0, 0, 0)))]
+    cechy_ocen, zachowanie = _cechy_swiadectwa(z, o, rng)
+    oceny = _oceny(cechy_ocen, _przesuniecie_ocen())
 
     logit = np.log(K.P_OSIAGNIECIE_SREDNIO / (1 - K.P_OSIAGNIECIE_SREDNIO))
     p_osiagniecia = 1 / (1 + np.exp(-(logit + 1.0 * z)))
@@ -261,9 +300,11 @@ def _generuj_wnioski(p, rng, kandydaci, z, o, oddzialy, ukryte: _Ukryte):
     indeksy_szkoly = {s: np.flatnonzero(szkola_oddzialu == s) for s in szkoly}
     poczatek, okno = datetime(2026, 5, 18, 8, 0), datetime(2026, 6, 12, 15, 0) - datetime(2026, 5, 18, 8, 0)
 
+    ile = np.minimum(1 + rng.poisson(max(p.srednio_oddzialow_na_szkole - 1, 0), size=len(kandydaci)),
+                     p.max_oddzialow_we_wniosku)
     wnioski = []
     for i, k in enumerate(kandydaci):
-        najlepsze = {s: idx[np.argsort(-u[i, idx])][: p.max_oddzialow_we_wniosku] for s, idx in indeksy_szkoly.items()}
+        najlepsze = {s: idx[np.argsort(-u[i, idx])][: ile[i]] for s, idx in indeksy_szkoly.items()}
         wybrane = sorted(najlepsze, key=lambda s: -u[i, najlepsze[s][0]])[: p.max_szkol]
         lista = tuple(oddzialy[j].id for s in wybrane for j in najlepsze[s])
         zlozono = poczatek + timedelta(seconds=int(rng.integers(int(okno.total_seconds()))))
@@ -288,5 +329,7 @@ def generuj(p: ParametryScenariusza | None = None) -> Nabor:
         oddzialy=tuple(oddzialy),
         kandydaci=tuple(kandydaci),
         wnioski=tuple(wnioski),
-        parametry=ParametryNaboru(max_szkol=p.max_szkol, seed_losowania=p.seed),
+        parametry=ParametryNaboru(
+            max_szkol=p.max_szkol, seed_losowania=p.seed if p.seed_losowania is None else p.seed_losowania
+        ),
     )

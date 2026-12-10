@@ -1,8 +1,8 @@
 # Generator syntetycznego naboru
 
-Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D26, założenie E1-Z7 w [`../DECYZJE.md`](../DECYZJE.md).
+Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D31, założenia E1-Z7, E1-Z8 w [`../DECYZJE.md`](../DECYZJE.md).
 
-Stan: **v0.2 (2026-12-09)** — prosty generator jednej rundy głównej; E8 z centyli CKE.
+Stan: **v0.3 (2026-12-10)**: generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły).
 
 ## Uruchomienie
 
@@ -15,18 +15,20 @@ uv run python -m nabor.generator --seed 1 --wyjscie wyniki/nabor-seed1.json
 
 **Gdzie powstaje JSON:** tylko gdy podasz `--wyjscie`; ścieżka jest względna do katalogu, z którego uruchamiasz polecenie (z katalogu repo: `wyniki/nabor-seed1.json`; folder tworzy się sam). Bez `--wyjscie` nic nie jest zapisywane. Z Pythona: `nabor.io_json.zapisz(nabor, "wyniki/x.json")`.
 
-Opcje: `--kandydaci-na-miejsce`, `--max-szkol`. Pozostałe parametry przez `ParametryScenariusza` w Pythonie. Ten sam seed i parametry dają identyczny nabór (test). Folder `wyniki/` jest w `.gitignore`.
+Opcje: `--seed-losowania`, `--kandydaci-na-miejsce`, `--max-szkol`. Pozostałe parametry przez `ParametryScenariusza` w Pythonie. Ten sam seed i parametry dają identyczny nabór (test). Folder `wyniki/` jest w `.gitignore`.
 
 ## Parametry scenariusza (`ParametryScenariusza`)
 
 | Parametr | Domyślnie | CLI | Co robi |
 | --- | --- | --- | --- |
-| `seed` | 0 | `--seed` | Ziarno generatora liczb losowych (numpy). Ten sam seed + te same parametry = identyczny nabór; inny seed = inna „próba” z tych samych rozkładów (do powtórzeń eksperymentu). Kopiowany też do `ParametryNaboru.seed_losowania` (losowanie zamiast decyzji komisji, E1-O7). |
+| `seed` | 0 | `--seed` | Ziarno generatora liczb losowych (numpy). Ten sam seed + te same parametry = identyczny nabór; inny seed = inna „próba” z tych samych rozkładów (do powtórzeń eksperymentu). Nie wpływa na `seed_losowania`, chyba że ten jest `None`. |
+| `seed_losowania` | `None` (= `seed`) | `--seed-losowania` | Ziarno losowania remisów w silniku po wyczerpaniu kryteriów ex-aequo (zamiast decyzji komisji, E1-O7, E1-D31). Zmiana nie zmienia naboru, tylko `ParametryNaboru.seed_losowania`. |
 | `liczba_szkol` | `None` = 9 LO, 12 T, 4 BS | — | Liczba szkół każdego typu, np. `{TypSzkoly.LICEUM: 2, ...}`. |
 | `kandydaci_na_miejsce` | 0,9 | `--kandydaci-na-miejsce` | Liczba kandydatów = wartość × suma miejsc. > 1 oznacza więcej chętnych niż miejsc. |
 | `max_szkol` | 3 | `--max-szkol` | Ile szkół wpisuje kandydat; zarazem limit prawny w naborze (E0-Z1, E1-D17). |
-| `max_oddzialow_we_wniosku` | 2 | — | Ile najlepszych oddziałów kandydat wpisuje w jednej szkole (zachowanie, nie limit prawny). |
-| `waga_prestizu` | 0,3 | — | Ambicja: jak mocno kandydat ciągnie do szkół o wyższym prestiżu. Duża wartość = wszyscy chcą do najlepszych. |
+| `srednio_oddzialow_na_szkole` | 2,3 | — | Średnia liczba najlepszych oddziałów, które kandydat wpisuje w jednej szkole. Liczba losowana per kandydat: 1 + Poisson(średnio − 1). Skalibrowana na 6,07 wpisu na miejsce w VULCAN (E1-D30). |
+| `max_oddzialow_we_wniosku` | 6 | — | Górny limit tej liczby (zachowanie generatora, nie limit prawny). |
+| `waga_prestizu` | 1,2 | — | Ambicja: jak mocno kandydat ciągnie do szkół o wyższym prestiżu. Duża wartość = wszyscy chcą do najlepszych. Skalibrowana na rozkład chętnych na miejsce i popyt wg typu szkoły z VULCAN (E1-D30; v0.2: 0,3). |
 | `waga_poziomu` | 1,0 | — | Kara za wybór szkoły odległej od własnego poziomu (kwadratowa). 0 = kandydat ignoruje swój poziom. |
 | `waga_profilu` | 1,0 | — | Znaczenie dopasowania profilu oddziału (ścisły / przyrodniczy / humanistyczny) do orientacji kandydata. 0 = profil bez znaczenia. |
 | `szum_preferencji` | 0,5 | — | Indywidualna losowość gustu. Duża wartość = preferencje prawie losowe. |
@@ -79,8 +81,8 @@ Profil oddziału losowany z małej tabeli per typ (np. mat-inf, biol-chem, techn
 Każdy kandydat ma zdolność z ~ N(0, 1) i orientację o ~ N(0, I₃). Rozkład normalny zdolności oznacza tyle samo kandydatów powyżej i poniżej średniej. Cechy liczy się z z, orientacji i szumu:
 
 - **E8 (E1-D27):** cecha ukryta (0,8·z + wkład orientacji + szum, wariancja 1) przesunięta o δ i zamieniona transformacją kwantylową na wynik ze skali centylowej CKE 2026: wynik = najmniejszy wynik %, którego centyl ≥ 100·Φ(cecha + δ). δ (≈0,46–0,49) dobrane tak, by średnia = średnia Rzeszowa;
-- **oceny 2–6:** wynik ciągły zamieniony progami na ocenę tak, by zachować zadany rozkład ocen;
-- **zachowanie:** słabo zależne od z;
+- **oceny 2–6 (E1-D28):** cecha ukryta (0,75·z + orientacja + szum) przesunięta o δ i pocięta progami kształtu 5/20/35/30/10%. δ ≈ 0,67 dobiera bisekcja na stałej próbie (20 000 kandydatów, seed kalibracji 20261210) tak, by **53% kandydatów miało świadectwo z wyróżnieniem** (średnia ≥ 4,75 i zachowanie ≥ bardzo dobre, §19). Wynik: oceny 2/3/4/5/6 ≈ 1/8/25/39/27%;
+- **zachowanie (E1-Z8):** 80% co najmniej bardzo dobre (1–6: 0,5/1,5/5/13/37/43%), waga zdolności 0,6;
 - **osiągnięcia:** szansa rośnie z z; zawody „inne” (wysokie miejsce) lub konkurs kuratora (finalista/laureat, zakres tematyczny);
 - **wolontariat, kryteria remisowe:** niezależne losowania z małym prawdopodobieństwem.
 
@@ -94,7 +96,7 @@ Każdy kandydat ma zdolność z ~ N(0, 1) i orientację o ~ N(0, I₃). Rozkład
 
 Przy δ = 0 średnie wychodzą o 1–2 pkt proc. niżej niż u CKE, bo centyle są publikowane jako liczby całkowite; przy kalibracji do Rzeszowa δ to kompensuje. Korelacje E8 między przedmiotami wychodzą 0,56–0,66 (CKE ich nie publikuje; 3,6% uczniów ma 90–100% ze wszystkich trzech — znak silnej dodatniej korelacji).
 
-**Pozostałe parametry kandydatów są tymczasowe (E1-Z7):** oceny, zachowanie, osiągnięcia, wolontariat, kryteria remisowe — rozkładu ocen na świadectwie nie publikuje się.
+**Pozostałe parametry kandydatów są założeniami (E1-Z7, E1-Z8):** kształt rozkładu ocen, zachowanie, osiągnięcia, wolontariat, kryteria remisowe. Rozkładu ocen na świadectwie nie publikuje się. Jedynym pośrednim punktem odniesienia jest udział wyróżnień z VULCAN (56,1% zakwalifikowanych). Generator kalibruje się na niego, więc ten wskaźnik przestał być niezależnym sprawdzianem.
 
 Liczba kandydatów = 0,9 × liczba miejsc (w Rzeszowie 2026 zakwalifikowano 85% miejsc ogólnodostępnych).
 
@@ -114,13 +116,19 @@ u(kandydat, oddział) = w_prestiż·prestiż − w_poziom·(prestiż − z)² + 
 | Chętni na miejsce w oddziale | min | 10% | 25% | mediana | 75% | 90% | max |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | VULCAN Rzeszów 2026 | 1,1 | 2,2 | 3,1 | 4,8 | 8,8 | 11,1 | 22,6 |
-| Generator, seed 0 | 0,8 | 3,0 | 4,1 | 6,1 | 8,0 | 9,9 | 23,2 |
+| Generator v0.2 (seed 0) | 0,8 | 3,0 | 4,1 | 6,1 | 8,0 | 9,9 | 23,2 |
+| **Generator v0.3 (średnia z seedów 0–9)** | 0,4 | 1,8 | 3,3 | 5,8 | 9,5 | 12,9 | 26,3 |
 
-Rozrzut popularności jest zbliżony; generator ma nieco węższy środek i mniej skrajnie obleganych oddziałów (5,3 wpisu na miejsce wobec 6,1 w VULCAN, bo realni kandydaci wpisują więcej oddziałów niż nasze 2 na szkołę). Uwaga: „chętni” w VULCAN mogą obejmować także kandydatów spoza Rzeszowa — semantyka pola niepotwierdzona.
+| Wskaźnik | VULCAN 2026 | v0.2 | v0.3 |
+| --- | --- | --- | --- |
+| Wpisy na miejsce | 6,07 | 5,32 | 6,01 |
+| Chętni na miejsce LO / T / BS | 8,86 / 3,9 / 1,63 | ok. 6,6 / 5,7 / 3,5 | 8,48 / 4,12 / 1,35 |
 
-Kandydat wybiera 3 szkoły o najwyższej użyteczności (`max_szkol`), w każdej do 2 najlepszych oddziałów (`max_oddzialow_we_wniosku`), w blokach szkół (E1-D16). Data złożenia losowa w oknie 18.05–12.06.2026.
+Kalibracja v0.3 (E1-D30, szczegóły w P8 w `porownania-historia.md`): dwa parametry na dwa cele. Średnia liczba oddziałów na szkołę (2,3) ustala liczbę wpisów, a `waga_prestizu` (1,2) skupienie popytu. Wpisy na miejsce i popyt według typów szkół są zgodne z VULCAN. Mediana chętnych na miejsce pozostaje o ok. 1 za wysoka (5,8 wobec 4,8). Pozostała różnica w kształcie rozkładu wymaga innego mechanizmu niż wagi. Odrzucony: wspólny losowy składnik atrakcyjności oddziału, bo zawyżał maksimum. Uwaga: „chętni” w VULCAN mogą obejmować także kandydatów spoza Rzeszowa — semantyka pola niepotwierdzona.
 
-**Sprawdzenie (seed 1, scenariusz domyślny):** pierwsze wybory / miejsca — LO 1767/1756, technika 1553/1886, branżowe 79/135; najbardziej oblegany profil biol-chem (1,6 pierwszego wyboru na miejsce). Pierwsza wersja (prestiż liniowo, kara |prestiż − z|) dawała 80% pierwszych wyborów do LO — poprawione.
+Kandydat wybiera 3 szkoły o najwyższej użyteczności (`max_szkol`), w każdej k najlepszych oddziałów, gdzie k = 1 + Poisson(1,3) losowane raz na kandydata (`srednio_oddzialow_na_szkole`, limit `max_oddzialow_we_wniosku`), w blokach szkół (E1-D16). Data złożenia losowa w oknie 18.05–12.06.2026.
+
+**Sprawdzenie v0.1 (seed 1, `waga_prestizu` 0,3):** pierwsze wybory / miejsca — LO 1767/1756, technika 1553/1886, branżowe 79/135; najbardziej oblegany profil biol-chem (1,6 pierwszego wyboru na miejsce). Pierwsza wersja (prestiż liniowo, kara |prestiż − z|) dawała 80% pierwszych wyborów do LO — poprawione. W v0.3 (`waga_prestizu` 1,2) LO dostają 67% pierwszych wyborów przy 47% miejsc. Liczba chętnych według typu jest zgodna z VULCAN, a zapełnienie BS w VULCAN wynosi tylko 57%.
 
 ### Format wyjścia (E1-D23)
 
@@ -128,15 +136,17 @@ JSON `nabor/v0` (`src/nabor/io_json.py`): `format`, `meta` (wersja generatora, p
 
 ## Testy
 
-`tests/test_generator.py` (10): walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, popyt bez skupienia na jednym typie szkoły, transformacja kwantylowa odtwarza krajowe średnie i mediany CKE.
+`tests/test_generator.py` (12): walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
 
 ## Do dodania (kolejne sesje)
 
 | # | Co | Po co / uwagi |
 | --- | --- | --- |
 | 1 | ~~E8 z centyli CKE~~ (zrobione, v0.2). Pozostaje: rozkład ocen na świadectwie (brak danych publicznych — raport UM Rzeszowa, wniosek o informację publiczną), ew. kształt rozkładu E8 dla Rzeszowa/województwa (OKE „Lokalizacja”) | E1-D25; zastąpić E1-Z7 |
-| 2 | Kalibracja preferencji na liczbie chętnych na miejsce z VULCAN (mediana ok. 4,8) i na progach | weryfikacja modelu preferencji |
-| 2a | **Rozkład ocen na świadectwie za niski:** wyróżnienia 20,6% kandydatów vs 56,1% zakwalifikowanych w VULCAN (P7 w `porownania-historia.md`) | skalibrować E1-Z7 na udział wyróżnień; uwzględnić, że VULCAN liczy wśród zakwalifikowanych |
+| 2 | ~~Kalibracja na liczbie chętnych na miejsce~~ (v0.3: wpisy na miejsce i popyt wg typu, E1-D30). Pozostaje: mediana chętnych 5,8 vs 4,8 (kształt rozkładu) i kalibracja na progach (po silniku) | weryfikacja modelu preferencji |
+| 2a | ~~Rozkład ocen za niski~~ (v0.3: auto-kalibracja na 53% wyróżnień, E1-D28) | — |
+| 2b | ~~Osobny seed losowania remisów~~ (v0.3, E1-D31) | — |
+| 2c | Tryb „wierna kopia Rzeszowa 2026” jako domyślny; losowanie szkół jako opcja | E1-D29; po A5–A7 |
 | 3 | Olimpiady, laureaci i zwolnienia z E8 (art. 44zx) | pierwszeństwo laureatów |
 | 4 | Wersje wniosku i runda uzupełniająca | E1-D18 |
 | 5 | Strategia kandydata (wniosek dopasowany do szans, progi z lat poprzednich) | E1-D18; progi w trakcie naboru nieznane |

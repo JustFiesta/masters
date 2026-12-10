@@ -38,6 +38,10 @@ PRESTIZ: dict[TypSzkoly, list[float]] = {
 # Liczba kandydatów w scenariuszu domyślnym = 0,9 × liczba miejsc (założenie, E1-Z7).
 KANDYDACI_NA_MIEJSCE = 0.9
 
+# Chętni na miejsce wg typu szkoły, VULCAN Rzeszów 2026 (oddziały ogólnodostępne): punkt odniesienia
+# dla kalibracji modelu preferencji (E1-D30); używane w testach i porównaniach, nie w generowaniu.
+CHETNI_NA_MIEJSCE_WG_TYPU_2026 = {"liceum_ogolnoksztalcace": 8.86, "technikum": 3.90, "branzowa_szkola_i_stopnia": 1.63}
+
 # Szkoły, które dopisują kryteria ex-aequo spoza ustawy (portal naboru 2026: ok. 9 z 25 szkół).
 UDZIAL_SZKOL_Z_KRYTERIAMI_PRAKTYKI = 0.35
 
@@ -89,11 +93,24 @@ ZRODLO_CENTYLI_E8 = Path(__file__).resolve().parents[3] / "data" / "zrodla" / "c
 KLUCZ_CENTYLI_E8 = {"jezyk_polski": "jezyk_polski", "matematyka": "matematyka", "jezyk_obcy": "jezyk_angielski"}
 E8_SREDNIA_DOCELOWA = {"jezyk_polski": 72.4, "matematyka": 65.6, "jezyk_obcy": 82.5}
 
-# Rozkład ocen końcowych (2…6) — placeholder; ocena 1 nie występuje na świadectwie ukończenia.
+# Rozkład ocen końcowych (2…6) — KSZTAŁT (placeholder); ocena 1 nie występuje na świadectwie ukończenia.
+# Generator przesuwa go o δ tak, by udział świadectw z wyróżnieniem = UDZIAL_WYROZNIEN_DOCELOWY (E1-D28).
 ROZKLAD_OCEN = {2: 0.05, 3: 0.20, 4: 0.35, 5: 0.30, 6: 0.10}
 
-# Rozkład ocen zachowania (1…6) — placeholder.
-ROZKLAD_ZACHOWANIA = {1: 0.01, 2: 0.04, 3: 0.10, 4: 0.25, 5: 0.35, 6: 0.25}
+# Świadectwo z wyróżnieniem (§19 rozp. o ocenianiu): średnia ocen ≥ 4,75 i zachowanie ≥ bardzo dobre.
+PROG_SREDNIEJ_WYROZNIENIA = 4.75
+MIN_ZACHOWANIE_WYROZNIENIA = 5
+# Cel kalibracji (E1-Z8): VULCAN Rzeszów 2026 — 56,1% zakwalifikowanych ma wyróżnienie; generator
+# przyjmuje ok. 53% WSZYSTKICH kandydatów (kandydaci ≈ zakwalifikowani przy 0,9 kandydata na miejsce).
+UDZIAL_WYROZNIEN_DOCELOWY = 0.53
+# Stała próba do kalibracji δ (niezależna od seeda scenariusza — δ jest częścią modelu, nie losowania).
+SEED_KALIBRACJI = 20261210
+PROBA_KALIBRACJI = 20_000
+
+# Rozkład ocen zachowania (1…6) — placeholder (E1-Z8): 80% co najmniej bardzo dobre.
+ROZKLAD_ZACHOWANIA = {1: 0.005, 2: 0.015, 3: 0.05, 4: 0.13, 5: 0.37, 6: 0.43}
+# Waga zdolności z w cesze ukrytej zachowania (wcześniej 0,4; podniesiona, E1-Z8).
+WAGA_Z_ZACHOWANIA = 0.6
 
 # Osiągnięcia, wolontariat, kryteria remisowe — placeholder.
 P_OSIAGNIECIE_SREDNIO = 0.15

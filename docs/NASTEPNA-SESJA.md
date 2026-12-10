@@ -1,6 +1,6 @@
 # Następna sesja — stan i co zostało
 
-Ostatnia aktualizacja: 2026-12-09. Aktualizować na koniec każdej sesji.
+Ostatnia aktualizacja: 2026-12-10. Aktualizować na koniec każdej sesji (zasada w `CLAUDE.md`).
 
 ## Prompt na start (skopiuj do nowej sesji)
 
@@ -13,26 +13,26 @@ Potem streść mi krótko stan i zaproponuj, od którego zadania z listy „Do z
 Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan i pliki etapów na bieżąco.
 ```
 
-## Stan na koniec sesji 2026-12-09
+## Stan na koniec sesji 2026-12-10
 
-- **Modele** (`src/nabor/model/`): kandydat, szkoła/oddział, wniosek, kontener `Nabor`; walidacja 21 reguł (`walidacja.md`). Religia/etyka usunięta (E1-D22).
-- **Generator v0.2** (`src/nabor/generator/`, opis `docs/etap-1/generator.md`): szkoły kalibrowane na VULCAN Rzeszów 2026 (E1-D24), kandydaci z cech ukrytych, E8 z centyli CKE 2026 przesuniętych do średnich Rzeszowa (E1-D27), wnioski z modelu preferencji (E1-D26), zapis JSON `nabor/v0` (E1-D23).
-- **Porównania z rzeczywistością**: `uv run python -m nabor.generator.porownanie`; historia P1–P7 w `docs/etap-1/porownania-historia.md`.
-- **Testy**: 60, wszystkie przechodzą (`uv run pytest`).
-- **Dane źródłowe**: `data/zrodla/` (VULCAN JSON, PDF-y CKE, wyciąg centyli).
-- **Git**: część zmian w stage u użytkownika; niezacommitowane: `porownanie.py`, `porownania-historia.md`, `porownanie-generator-rzeczywistosc.md`, `data/porownania/`, ostatnie zmiany w docs.
+- **Modele** (`src/nabor/model/`): kandydat, szkoła/oddział, wniosek, kontener `Nabor`; walidacja 21 reguł (`walidacja.md`).
+- **Generator v0.3** (`src/nabor/generator/`, opis `docs/etap-1/generator.md`): szkoły kalibrowane na VULCAN Rzeszów 2026 (E1-D24), E8 z centyli CKE (E1-D27), **oceny kalibrowane automatycznie na 53% wyróżnień** (E1-D28, E1-Z8), **losowa liczba oddziałów na szkołę we wniosku (śr. 2,3) i `waga_prestizu` 1,2** — wpisy na miejsce i popyt LO/T/BS zgodne z VULCAN (E1-D30), **osobny `seed_losowania`** (E1-D31).
+- **Porównania**: P1–P8 w `docs/etap-1/porownania-historia.md`; P8 = v0.3. Pozostała rozbieżność: mediana chętnych na miejsce 5,8 vs 4,8 (kształt rozkładu).
+- **Testy**: 62, wszystkie przechodzą.
+- **Decyzje sesji**: E1-D28–D31, E1-Z8 w `DECYZJE.md`. Kolejność prac nad generatorem: A5–A7, na końcu A2 (E1-D29).
+- **Git**: zmiany tej sesji niezacommitowane (kod generatora, testy, docs, `CLAUDE.md`, `data/porownania/generator-v0.3.json`).
 
 ## Do zrobienia
 
-### A. Generator (dokończenie prototypu) — szczegóły: tabela „Do dodania” w `generator.md`
+### A. Generator (dokończenie prototypu) — kolejność wg E1-D29; szczegóły: tabela „Do dodania” w `generator.md`
 
-1. **Rozkład ocen za niski** — wyróżnienia 21% kandydatów vs 56% zakwalifikowanych w VULCAN (P7). Skalibrować E1-Z7 na ten wskaźnik.
-2. **Tryb „wierna kopia Rzeszowa 2026”** — dokładnie 25 szkół / 111 oddziałów z VULCAN (pojemności, prestiż, przedmioty punktowane), losowani tylko kandydaci. Zaproponowane, czeka na decyzję użytkownika.
-3. Mniej wpisów na miejsce niż w VULCAN (5,3 vs 6,1) — rozważyć więcej oddziałów na szkołę we wniosku.
-4. Rozdzielić seed generatora od `seed_losowania` (losowanie remisów w silniku).
-5. Olimpiady, laureaci, zwolnienia z E8 (art. 44zx) — VULCAN: 2,1% olimpijczyków wśród zakwalifikowanych.
-6. Wersje wniosku i runda uzupełniająca (E1-D18); strategia kandydata (progi z lat poprzednich).
-7. Heterogeniczność rankingów jako jawny parametr (E1-D12).
+1. ~~Rozkład ocen za niski~~ — zrobione (v0.3, E1-D28).
+2. ~~Mniej wpisów na miejsce niż w VULCAN~~ — zrobione (v0.3, E1-D30). Otwarte: mediana chętnych na miejsce za wysoka (kształt rozkładu popularności).
+3. ~~Rozdzielić seed generatora od `seed_losowania`~~ — zrobione (v0.3, E1-D31).
+4. **Następne:** olimpiady, laureaci, zwolnienia z E8 (art. 44zx) — VULCAN: 2,1% olimpijczyków wśród zakwalifikowanych.
+5. Wersje wniosku i runda uzupełniająca (E1-D18); strategia kandydata (progi z lat poprzednich).
+6. Heterogeniczność rankingów jako jawny parametr (E1-D12).
+7. Na końcu: tryb „wierna kopia Rzeszowa 2026” (25 szkół / 111 oddziałów z VULCAN) jako **domyślny**; obecne losowanie szkół jako opcja (E1-D29).
 
 ### B. Następny etap wg uzgodnionej kolejności (krok 3)
 
@@ -42,7 +42,7 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 
 ### C. Otwarte decyzje (pytać użytkownika)
 
-- Czy kandydat przyjęty w rundzie głównej może brać udział w uzupełniającej?
+- Czy kandydat przyjęty w rundzie głównej może brać udział w uzupełniającej? (potrzebne do A5)
 - Mechanizm referencyjny (DA / IA / inny) — E0-D3: wybór jest założeniem.
 - Docelowy format kontraktu (JSON ze schematem czy protobuf).
 - Etap 0: „wynik niesprawiedliwy, ale zgodny z regułami” — przykłady; wybór algorytmów do porównania.

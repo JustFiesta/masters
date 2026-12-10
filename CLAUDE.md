@@ -25,3 +25,9 @@ Na obecnym etapie repozytorium nie zawiera jeszcze implementacji ani ustalonego 
 - Gdy rozpocznie się implementacja, preferuj proste, powtarzalne rozwiązania, testy na małych ręcznie weryfikowalnych przykładach oraz pomiary z podanym sposobem odtworzenia.
 - Nie twórz jeszcze pytań ani hipotez badawczych, projektu UI lub pełnego projektu systemu produkcyjnego, chyba że użytkownik o to poprosi.
 - Przy nieustalonych decyzjach merytorycznych przedstawiaj konsekwencje i pytaj, zamiast utrwalać arbitralne założenia.
+
+## Dokumentacja na bieżąco (obowiązkowo w każdej sesji)
+
+- **Każdą decyzję, założenie lub ograniczenie ustalone z użytkownikiem zapisuj od razu w [`docs/DECYZJE.md`](docs/DECYZJE.md)**, w tej samej turze, w której zapadła (id `E<etap>-D/Z/O<nr>`, data, uzasadnienie; wpisów się nie usuwa, zmiana zdania → „Odwołane”). Dotyczy też decyzji o kolejności prac i wyborów z pytań do użytkownika.
+- Na bieżąco aktualizuj [`docs/PLAN-PRACY.md`](docs/PLAN-PRACY.md) (checklista, stan wiedzy, dziennik postępów) oraz pliki etapu, których dotyczy zmiana (np. `docs/etap-1/generator.md` po zmianie generatora).
+- Na starcie sesji czytaj [`docs/NASTEPNA-SESJA.md`](docs/NASTEPNA-SESJA.md); na koniec sesji zaktualizuj w nim stan i listę „Do zrobienia”.

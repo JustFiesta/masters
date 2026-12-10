@@ -1,0 +1,272 @@
+{
+ "data": "2026-12-10",
+ "wersja_generatora": "0.3",
+ "scenariusz": {
+  "seed": 0,
+  "seed_losowania": null,
+  "liczba_szkol": null,
+  "kandydaci_na_miejsce": 0.9,
+  "max_szkol": 3,
+  "srednio_oddzialow_na_szkole": 2.3,
+  "max_oddzialow_we_wniosku": 6,
+  "waga_prestizu": 1.2,
+  "waga_profilu": 1.0,
+  "waga_poziomu": 1.0,
+  "szum_preferencji": 0.5,
+  "udzial_szkol_z_kryteriami_praktyki": 0.35
+ },
+ "seedy": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "kwantyle": [
+  0,
+  0.1,
+  0.25,
+  0.5,
+  0.75,
+  0.9,
+  1
+ ],
+ "vulcan_2026": {
+  "szkoly": 25,
+  "szkoly_wg_typu": {
+   "liceum_ogolnoksztalcace": 9,
+   "technikum": 12,
+   "branzowa_szkola_i_stopnia": 4
+  },
+  "oddzialy": 111,
+  "miejsca": 3972,
+  "udzial_miejsc_wg_typu": {
+   "liceum_ogolnoksztalcace": 0.464,
+   "technikum": 0.479,
+   "branzowa_szkola_i_stopnia": 0.057
+  },
+  "chetni_na_miejsce_wg_typu": {
+   "liceum_ogolnoksztalcace": 8.86,
+   "technikum": 3.9,
+   "branzowa_szkola_i_stopnia": 1.63
+  },
+  "pojemnosc_kwantyle": [
+   9.0,
+   17.0,
+   20.0,
+   34.0,
+   35.0,
+   68.0,
+   102.0
+  ],
+  "chetni_na_miejsce_kwantyle": [
+   1.07,
+   2.24,
+   3.15,
+   4.76,
+   8.8,
+   11.09,
+   22.59
+  ],
+  "wpisy_na_miejsce": 6.07,
+  "zapelnienie": 0.845,
+  "wyroznienia_wsrod_zakwalifikowanych": 0.561,
+  "olimpijczycy_wsrod_zakwalifikowanych": 0.0211
+ },
+ "generator": {
+  "szkoly": {
+   "srednia": 25.0,
+   "min": 25.0,
+   "max": 25.0
+  },
+  "oddzialy": {
+   "srednia": 114.3,
+   "min": 106.0,
+   "max": 127.0
+  },
+  "miejsca": {
+   "srednia": 4037.5,
+   "min": 3727.0,
+   "max": 4490.0
+  },
+  "kandydaci": {
+   "srednia": 3633.5,
+   "min": 3354.0,
+   "max": 4041.0
+  },
+  "udzial_miejsc_wg_typu": {
+   "liceum_ogolnoksztalcace": {
+    "srednia": 0.466,
+    "min": 0.398,
+    "max": 0.531
+   },
+   "technikum": {
+    "srednia": 0.482,
+    "min": 0.43,
+    "max": 0.531
+   },
+   "branzowa_szkola_i_stopnia": {
+    "srednia": 0.052,
+    "min": 0.033,
+    "max": 0.083
+   }
+  },
+  "chetni_na_miejsce_wg_typu": {
+   "liceum_ogolnoksztalcace": {
+    "srednia": 8.483,
+    "min": 7.85,
+    "max": 9.03
+   },
+   "technikum": {
+    "srednia": 4.115,
+    "min": 3.63,
+    "max": 4.46
+   },
+   "branzowa_szkola_i_stopnia": {
+    "srednia": 1.355,
+    "min": 0.89,
+    "max": 1.83
+   }
+  },
+  "udzial_pierwszych_wyborow_wg_typu": {
+   "liceum_ogolnoksztalcace": {
+    "srednia": 0.671,
+    "min": 0.622,
+    "max": 0.729
+   },
+   "technikum": {
+    "srednia": 0.314,
+    "min": 0.263,
+    "max": 0.357
+   },
+   "branzowa_szkola_i_stopnia": {
+    "srednia": 0.015,
+    "min": 0.008,
+    "max": 0.029
+   }
+  },
+  "pojemnosc_kwantyle": [
+   {
+    "srednia": 9.8,
+    "min": 9.0,
+    "max": 14.0
+   },
+   {
+    "srednia": 16.58,
+    "min": 16.0,
+    "max": 17.0
+   },
+   {
+    "srednia": 21.25,
+    "min": 17.0,
+    "max": 30.0
+   },
+   {
+    "srednia": 34.0,
+    "min": 34.0,
+    "max": 34.0
+   },
+   {
+    "srednia": 34.575,
+    "min": 34.0,
+    "max": 35.0
+   },
+   {
+    "srednia": 68.03,
+    "min": 68.0,
+    "max": 68.3
+   },
+   {
+    "srednia": 93.9,
+    "min": 85.0,
+    "max": 102.0
+   }
+  ],
+  "chetni_na_miejsce_kwantyle": [
+   {
+    "srednia": 0.356,
+    "min": 0.1,
+    "max": 0.75
+   },
+   {
+    "srednia": 1.803,
+    "min": 1.63,
+    "max": 2.25
+   },
+   {
+    "srednia": 3.329,
+    "min": 3.08,
+    "max": 3.82
+   },
+   {
+    "srednia": 5.789,
+    "min": 4.82,
+    "max": 6.71
+   },
+   {
+    "srednia": 9.461,
+    "min": 8.87,
+    "max": 10.05
+   },
+   {
+    "srednia": 12.917,
+    "min": 11.68,
+    "max": 14.82
+   },
+   {
+    "srednia": 26.264,
+    "min": 18.33,
+    "max": 32.38
+   }
+  ],
+  "wpisy_na_miejsce": {
+   "srednia": 6.009,
+   "min": 5.82,
+   "max": 6.17
+  },
+  "e8_srednia": {
+   "jezyk_obcy": {
+    "srednia": 82.56,
+    "min": 82.0,
+    "max": 83.1
+   },
+   "jezyk_polski": {
+    "srednia": 72.46,
+    "min": 72.1,
+    "max": 73.1
+   },
+   "matematyka": {
+    "srednia": 65.72,
+    "min": 65.1,
+    "max": 66.4
+   }
+  },
+  "e8_mediana": {
+   "jezyk_obcy": {
+    "srednia": 95.0,
+    "min": 95.0,
+    "max": 95.0
+   },
+   "jezyk_polski": {
+    "srednia": 76.0,
+    "min": 76.0,
+    "max": 76.0
+   },
+   "matematyka": {
+    "srednia": 72.1,
+    "min": 70.0,
+    "max": 73.0
+   }
+  },
+  "wyroznienia_wsrod_kandydatow": {
+   "srednia": 0.533,
+   "min": 0.52,
+   "max": 0.551
+  }
+ }
+}

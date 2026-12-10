@@ -1,7 +1,7 @@
 # Plan pracy magisterskiej — todolista i stan
 
 Żywy dokument: etapy pracy, stan wiedzy, problemy, postępy. Aktualizuj przy każdej zmianie.
-Ostatnia aktualizacja: 2026-12-09
+Ostatnia aktualizacja: 2026-12-10
 Rejestr decyzji, założeń i ograniczeń wszystkich etapów: [`DECYZJE.md`](DECYZJE.md).
 Stan i zadania na następną sesję (z promptem startowym): [`NASTEPNA-SESJA.md`](NASTEPNA-SESJA.md).
 
@@ -24,11 +24,13 @@ Wynik: notatki z bibliografią (zweryfikowane fact-checkiem).
 - [X] Minimalny model danych: uczniowie, szkoły/oddziały, pojemności, preferencje, punkty — kandydat, szkoła, oddział, wniosek (`etap-1/model-*.md`, `src/nabor/model/`); religia/etyka usunięta (E1-D22)
   - [X] Kontener naboru (szkoły, oddziały, kandydaci, wnioski, parametry) — `etap-1/model-naboru.md` (E1-D21)
   - [ ] Model wyniku przydziału (`Przydzial`)
-  - [X] Walidacja i testy modeli (E1-D8) — `etap-1/walidacja.md`; `uv run pytest` (razem z generatorem: 60 testów)
+  - [X] Walidacja i testy modeli (E1-D8) — `etap-1/walidacja.md`; `uv run pytest` (razem z generatorem: 62 testy)
 - [ ] Prosty generator danych syntetycznych — `etap-1/generator.md`
   - [X] v0: szkoły (kalibracja Rzeszów 2026, E1-D24), kandydaci (cechy ukryte, E1-D13), wnioski (model preferencji E1-D26), zapis JSON (E1-D23)
   - [X] Wyniki E8 ze skali centylowej CKE 2026, przesunięte do średnich Rzeszowa (E1-D27)
-  - [ ] Rozkład ocen i zachowania — brak danych publicznych (E1-Z7); kalibrować na udział wyróżnień z VULCAN (56% zakwalifikowanych)
+  - [X] Rozkład ocen i zachowania — automatyczna kalibracja na 53% wyróżnień (E1-D28, E1-Z8); brak danych publicznych o ocenach
+  - [X] v0.3: wpisy na miejsce i popyt wg typu szkoły skalibrowane na VULCAN (E1-D30); osobny `seed_losowania` (E1-D31)
+  - [ ] Kolejność dalszych prac (E1-D29): A5–A7 (olimpiady i zwolnienia, runda uzupełniająca, heterogeniczność rankingów), na końcu A2 — tryb „wierna kopia Rzeszowa 2026” jako domyślny
   - [X] Porównanie z danymi rzeczywistymi — `etap-1/porownania-historia.md`, `etap-1/porownanie-generator-rzeczywistosc.md`
   - [ ] Rozbudowa: olimpiady i zwolnienia, wersje wniosków i runda uzupełniająca, strategia kandydata, heterogeniczność rankingów jako parametr (E1-D12)
 - [ ] Szybkie implementacje 1–3 mechanizmów do porównania
@@ -108,3 +110,4 @@ Wynik: kod, surowe wyniki, opracowanie wyników.
 
 - 2026-12-02 — przygotowane repo: agenci i skille Claude Code; prezentacja założeń dla promotora.
 - 2026-12-09 — weryfikacja przepisów do modelu (fact-check na PDF z Dz.U.); projekt uv `nabor`; modele kandydata, szkoły/oddziału, wniosku i kontener naboru; walidacja (21 reguł prawnych i powiązań) i 50 testów pytest; rejestr `DECYZJE.md`; research + fact-check remisów i progów w Rzeszowie (portal naboru, 181 oddziałów, ok. 40 regulaminów); poprawki w `etap-0-wyniki.md` (art. 131 ust. 2, §3, art. 154 ust. 4, odesłania do decyzji etapu 1). Generator v0 (`python -m nabor.generator`): kalibracja szkół na statystykach VULCAN Rzeszów 2026, model preferencji, zapis JSON `nabor/v0`; usunięta religia/etyka; E8 z centyli CKE 2026 (transformacja kwantylowa, E1-D27); 60 testów. Porównania generatora z VULCAN/CKE: skrypt `python -m nabor.generator.porownanie`, raport i historia (P1–P7) w `etap-1/porownania-historia.md`; rozbieżność: wyróżnienia 21% vs 56%.
+- 2026-12-10 — generator v0.3: oceny kalibrowane automatycznie na udział wyróżnień (53%, E1-D28/Z8), losowa liczba oddziałów na szkołę we wniosku i `waga_prestizu` 1,2 (wpisy na miejsce 6,0 vs 6,07; popyt LO/T/BS zgodny z VULCAN, E1-D30), `seed_losowania` (E1-D31); kolejność dalszych prac nad generatorem (E1-D29); porównanie P8; 62 testy. Zasada dokumentowania decyzji dopisana do `CLAUDE.md`.

@@ -43,10 +43,11 @@ def wskazniki_vulcan(rok: int = 2026) -> dict:
     miejsca = sum(r["numberOfOfferedPlaces"] for r in rekordy)
     zakwal = sum(r["qualifiedCandidatesCount"] for r in rekordy)
     chetni = [r["numberOfCandidatesTakingPartInQualifications"] / r["numberOfOfferedPlaces"] for r in rekordy]
-    miejsca_typ, szkoly_typ = Counter(), {}
+    miejsca_typ, chetni_typ, szkoly_typ = Counter(), Counter(), {}
     for r in rekordy:
         t = _typ_z_nazwy(r["_school"]).value
         miejsca_typ[t] += r["numberOfOfferedPlaces"]
+        chetni_typ[t] += r["numberOfCandidatesTakingPartInQualifications"]
         szkoly_typ.setdefault(t, set()).add(r["_school"])
     return {
         "szkoly": len({r["_school"] for r in rekordy}),
@@ -54,6 +55,7 @@ def wskazniki_vulcan(rok: int = 2026) -> dict:
         "oddzialy": len(rekordy),
         "miejsca": miejsca,
         "udzial_miejsc_wg_typu": {t: round(m / miejsca, 3) for t, m in miejsca_typ.items()},
+        "chetni_na_miejsce_wg_typu": {t: round(chetni_typ[t] / m, 2) for t, m in miejsca_typ.items()},
         "pojemnosc_kwantyle": _kw([r["numberOfOfferedPlaces"] for r in rekordy]),
         "chetni_na_miejsce_kwantyle": _kw(chetni),
         "wpisy_na_miejsce": round(sum(r["numberOfCandidatesTakingPartInQualifications"] for r in rekordy) / miejsca, 2),
@@ -76,9 +78,10 @@ def wskazniki_generatora(seed: int) -> dict:
     miejsca = sum(o.pojemnosc for o in n.oddzialy)
     wpisy = Counter(o for w in n.wnioski for o in w.oddzialy)
     pierwsze = Counter(typ_szkoly[next(o.szkola_id for o in n.oddzialy if o.id == w.oddzialy[0])] for w in n.wnioski)
-    miejsca_typ = Counter()
+    miejsca_typ, wpisy_typ = Counter(), Counter()
     for o in n.oddzialy:
         miejsca_typ[typ_szkoly[o.szkola_id]] += o.pojemnosc
+        wpisy_typ[typ_szkoly[o.szkola_id]] += wpisy[o.id]
     e8 = np.array([[k.wyniki_e8[p] for p in sorted(k.wyniki_e8, key=lambda p: p.value)] for k in n.kandydaci])
     return {
         "szkoly": len(n.szkoly),
@@ -86,6 +89,7 @@ def wskazniki_generatora(seed: int) -> dict:
         "miejsca": miejsca,
         "kandydaci": len(n.kandydaci),
         "udzial_miejsc_wg_typu": {t: round(m / miejsca, 3) for t, m in miejsca_typ.items()},
+        "chetni_na_miejsce_wg_typu": {t: round(wpisy_typ[t] / m, 2) for t, m in miejsca_typ.items()},
         "udzial_pierwszych_wyborow_wg_typu": {t: round(pierwsze[t] / len(n.wnioski), 3) for t in miejsca_typ},
         "pojemnosc_kwantyle": _kw([o.pojemnosc for o in n.oddzialy]),
         "chetni_na_miejsce_kwantyle": _kw([wpisy[o.id] / o.pojemnosc for o in n.oddzialy]),
@@ -158,6 +162,9 @@ def raport(v: dict, g: dict, seedy: list[int]) -> str:
     w.append("| Wskaźnik | VULCAN 2026 | Generator |\n| --- | --- | --- |")
     w.append(f"| Wpisy we wnioskach na 1 miejsce | {_f(v['wpisy_na_miejsce'])} | {_f(g['wpisy_na_miejsce'])} |")
     for t in TypSzkoly:
+        w.append(f"| Chętni na miejsce: {t.value} | {_f(v['chetni_na_miejsce_wg_typu'].get(t.value, 0))} | "
+                 f"{_f(g['chetni_na_miejsce_wg_typu'][t.value])} |")
+    for t in TypSzkoly:
         w.append(f"| 1. wybór vs udział miejsc: {t.value} | — (brak w danych) | "
                  f"{_pct(g['udzial_pierwszych_wyborow_wg_typu'][t.value])} vs {_pct(g['udzial_miejsc_wg_typu'][t.value])} |")
     w.append("")
@@ -182,7 +189,7 @@ def raport(v: dict, g: dict, seedy: list[int]) -> str:
              "i zachowanie ≥ bardzo dobre (§19 rozp. o ocenianiu); docelowo liczy je moduł reguł (E1-D3).")
     w.append("- Wskaźniki wymagające przydziału (progi, średnia przyjętych, zapełnienie) da się porównać dopiero po "
              "implementacji silnika — wtedy dopisać je do tego skryptu.")
-    w.append("- Rozkład ocen ze świadectwa jest założeniem (E1-Z7); udział wyróżnień to jedyny dostępny pośredni sprawdzian.")
+    w.append("- Rozkład ocen ze świadectwa jest założeniem (E1-Z7, E1-Z8); od v0.3 generator kalibruje go na udział wyróżnień (E1-D28), więc ten wskaźnik nie jest już niezależnym sprawdzianem.")
     return "\n".join(w) + "\n"
 
 

@@ -57,18 +57,21 @@ def test_odczyt_odrzuca_nieznany_format(nabor):
         nabor_ze_slownika(d)
 
 
-def test_popyt_nie_skupia_sie_na_jednym_typie_szkoly():
-    """Udział pierwszych wyborów każdego typu szkoły nie odbiega skrajnie od udziału miejsc."""
+def test_popyt_wg_typu_szkoly_zgodny_z_vulcan():
+    """Chętni na miejsce wg typu szkoły (LO > technika > branżowe) w granicach ±35% od VULCAN 2026 (E1-D30)."""
+    from nabor.generator import kalibracja as K
+
     n = generuj(ParametryScenariusza(seed=1))
     typ = {o.id: next(s.typ for s in n.szkoly if s.id == o.szkola_id) for o in n.oddzialy}
-    miejsca = Counter()
+    miejsca, wpisy = Counter(), Counter()
     for o in n.oddzialy:
         miejsca[typ[o.id]] += o.pojemnosc
-    pierwsze = Counter(typ[w.oddzialy[0]] for w in n.wnioski)
+    for w in n.wnioski:
+        for o in w.oddzialy:
+            wpisy[typ[o]] += 1
     for t in miejsca:
-        udzial_popytu = pierwsze[t] / len(n.wnioski)
-        udzial_miejsc = miejsca[t] / sum(miejsca.values())
-        assert 0.4 * udzial_miejsc < udzial_popytu < 2.0 * udzial_miejsc
+        cel = K.CHETNI_NA_MIEJSCE_WG_TYPU_2026[t.value]
+        assert 0.65 * cel < wpisy[t] / miejsca[t] < 1.35 * cel
 
 
 def test_transformacja_kwantylowa_odtwarza_parametry_krajowe_cke():
@@ -85,3 +88,21 @@ def test_transformacja_kwantylowa_odtwarza_parametry_krajowe_cke():
         v = _kwantyl(siatka, wyniki, centyle)
         assert abs(v.mean() - srednia) < 2.5, przedmiot
         assert abs(np.median(v) - mediana) <= 4, przedmiot
+
+
+def test_seed_losowania_domyslnie_rowny_seedowi_i_niezalezny_od_naboru():
+    domyslny = generuj(MALY)
+    inny = generuj(ParametryScenariusza(seed=MALY.seed, seed_losowania=99, liczba_szkol=MALY.liczba_szkol))
+    assert domyslny.parametry.seed_losowania == MALY.seed
+    assert inny.parametry.seed_losowania == 99
+    assert (inny.szkoly, inny.oddzialy, inny.kandydaci, inny.wnioski) == (
+        domyslny.szkoly, domyslny.oddzialy, domyslny.kandydaci, domyslny.wnioski)
+
+
+def test_udzial_wyroznien_bliski_celowi_kalibracji():
+    from nabor.generator import kalibracja as K
+    from nabor.generator.porownanie import _ma_wyroznienie
+
+    n = generuj()
+    udzial = sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci)
+    assert abs(udzial - K.UDZIAL_WYROZNIEN_DOCELOWY) < 0.03
