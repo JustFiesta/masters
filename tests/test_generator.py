@@ -4,6 +4,7 @@ from collections import Counter
 
 import pytest
 
+from nabor.generator import kalibracja as K
 from nabor.generator.generuj import ParametryScenariusza, generuj
 from nabor.io_json import nabor_do_slownika, nabor_ze_slownika, wczytaj, zapisz
 from nabor.model.katalogi import TypSzkoly
@@ -270,21 +271,22 @@ def test_premie_popularnosci_odtwarzaja_vulcan_oddzial_po_oddziale():
 
 
 def _udzial_szostek(n):
+    """Udział szóstek w przedmiotach głównych (bez „łatwych”, które mają własny kształt — E1-Z14)."""
     from nabor.model.katalogi import Ocena
 
-    oceny = [o for k in n.kandydaci for o in k.oceny.values() if isinstance(o, Ocena)]
+    oceny = [o for k in n.kandydaci for p, o in k.oceny.items() if isinstance(o, Ocena) and p.value not in K.PRZEDMIOTY_LATWE]
     return sum(o == Ocena.CELUJACY for o in oceny) / len(oceny)
 
 
 def test_oszczednosc_szostek_steruje_szostkami_przy_stalych_wyroznieniach():
-    """E1-D43: 0 = szeroki kształt (dużo szóstek), 1 = oszczędny; udział wyróżnień ok. 53% w obu."""
+    """E1-D43: 0 = szeroki kształt (dużo szóstek), 1 = oszczędny; udział wyróżnień stały (cel kalibracji)."""
     from nabor.generator.porownanie import _ma_wyroznienie
 
     szeroki = generuj(ParametryScenariusza(seed=4, oszczednosc_szostek=0.0))
     oszczedny = generuj(ParametryScenariusza(seed=4, oszczednosc_szostek=1.0))
-    assert _udzial_szostek(szeroki) > 0.2 and _udzial_szostek(oszczedny) < 0.08
+    assert _udzial_szostek(szeroki) > _udzial_szostek(oszczedny) + 0.1 and _udzial_szostek(oszczedny) < 0.12
     for n in (szeroki, oszczedny):
-        assert abs(sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci) - 0.53) < 0.04
+        assert abs(sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci) - K.UDZIAL_WYROZNIEN_DOCELOWY) < 0.04
 
 
 def test_oszczednosc_szostek_poza_zakresem():
@@ -299,3 +301,60 @@ def test_przedmioty_artystyczne_i_wf_maja_wiecej_szostek_niz_scisle():
     n = generuj(ParametryScenariusza(seed=4, oszczednosc_szostek=0.5))
     szostki = lambda p: sum(k.oceny[p] == Ocena.CELUJACY for k in n.kandydaci)
     assert szostki(Przedmiot.WYCHOWANIE_FIZYCZNE) > szostki(Przedmiot.HISTORIA) > szostki(Przedmiot.MATEMATYKA)
+
+
+def test_raport_ocen_liczy_statystyki_i_buduje_strone():
+    from nabor.generator.raport_ocen import statystyki, strona
+
+    n = generuj(MALY)
+    s = statystyki(n)
+    assert abs(sum(s["ogolem"].values()) - 1) < 1e-9
+    assert sum(s["szostki"].values()) == s["n"] == len(n.kandydaci)
+    assert all(2 <= d["min"] <= d["srednia"] <= d["max"] <= 6 for d in s["per_przedmiot"].values())
+    html = strona(s, "test", "opis")
+    assert html.startswith("<!DOCTYPE html>") and "Rozkład ocen w przedmiotach" in html
+
+
+def test_zgodnosc_ocen_z_e8_przesuwa_wyroznienia_do_technikow():
+    """E1-D44: słabszy związek ocen z E8 → więcej wyróżnień wśród przyjętych do techników (przybliżony
+    przydział); udział wyróżnień ogółem bez zmian; r = 1 odtwarza v0.8 (ten sam strumień losowy)."""
+    from nabor.generator.przydzial_przyblizony import ma_wyroznienie, wg_typu
+    from nabor.model.katalogi import TypSzkoly
+
+    pelna, slaba = (generuj(ParametryScenariusza(seed=3, zgodnosc_ocen_z_e8=r)) for r in (1.0, 0.6))
+    t = TypSzkoly.TECHNIKUM.value
+    assert wg_typu(slaba)[t]["wyroznienia"] > wg_typu(pelna)[t]["wyroznienia"] + 0.05
+    for n in (pelna, slaba):
+        assert abs(sum(map(ma_wyroznienie, n.kandydaci)) / len(n.kandydaci) - K.UDZIAL_WYROZNIEN_DOCELOWY) < 0.04
+    with pytest.raises(ValueError):
+        ParametryScenariusza(zgodnosc_ocen_z_e8=-0.1)
+
+
+def test_przydzial_przyblizony_respektuje_pojemnosci_i_wnioski():
+    from nabor.generator.przydzial_przyblizony import przydziel
+
+    n = generuj(MALY)
+    przyjeci = przydziel(n)
+    poj = {o.id: o.pojemnosc for o in n.oddzialy}
+    wnioski = {w.kandydat_id: set(w.oddzialy) for w in n.wnioski}
+    kto = [c for lista in przyjeci.values() for _, c in lista]
+    assert len(kto) == len(set(kto))
+    assert all(len(lista) <= poj[o] for o, lista in przyjeci.items())
+    assert all(o in wnioski[c] for o, lista in przyjeci.items() for _, c in lista)
+
+
+
+def test_szostki_z_latwych_przedmiotow_glownie_u_zdolniejszych():
+    """E1-Z14, E1-D47: szóstki z WF/plastyki/muzyki/techniki trafiają głównie do uczniów z wyróżnieniem;
+    przedmioty główne mają cięższy dolny ogon (więcej ocen 2–4 niż w łatwych)."""
+    from nabor.generator.przydzial_przyblizony import ma_wyroznienie
+    from nabor.model.katalogi import Ocena
+
+    n = generuj(ParametryScenariusza(seed=6))
+    latwa6 = lambda k: any(k.oceny[p] == Ocena.CELUJACY for p in k.oceny if p.value in K.PRZEDMIOTY_LATWE)
+    z = [k for k in n.kandydaci if ma_wyroznienie(k)]
+    bez = [k for k in n.kandydaci if not ma_wyroznienie(k)]
+    assert sum(map(latwa6, z)) / len(z) > 3 * sum(map(latwa6, bez)) / len(bez)
+    niskie = lambda latwe: sum(int(o) <= 4 for k in n.kandydaci for p, o in k.oceny.items()
+                              if isinstance(o, Ocena) and (p.value in K.PRZEDMIOTY_LATWE) == latwe)
+    assert niskie(False) / (len(n.kandydaci) * 13) > niskie(True) / (len(n.kandydaci) * 4)

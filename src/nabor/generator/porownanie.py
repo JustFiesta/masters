@@ -21,6 +21,7 @@ import numpy as np
 from nabor.generator import kalibracja as K
 from nabor.generator import vulcan as V
 from nabor.generator.generuj import WERSJA_GENERATORA, ParametryScenariusza, generuj
+from nabor.generator.przydzial_przyblizony import wg_typu
 from nabor.model.katalogi import Ocena, Przedmiot, PrzedmiotE8, RodzajZawodow, Tytul, TypSzkoly, Zachowanie, Zakres
 
 REPO = Path(__file__).resolve().parents[3]
@@ -54,6 +55,7 @@ def wskazniki_vulcan(rok: int = 2026) -> dict:
         "chetni_na_miejsce_kwantyle": _kw(chetni),
         "wpisy_na_miejsce": round(sum(r["numberOfCandidatesTakingPartInQualifications"] for r in rekordy) / miejsca, 2),
         "zapelnienie": round(zakwal / miejsca, 3),
+        "przyjeci_wg_typu": _vulcan_przyjeci_wg_typu(rekordy),
         "wyroznienia_wsrod_zakwalifikowanych": round(sum(r["certificatesWithDistinctionCount"] or 0 for r in rekordy) / zakwal, 3),
         "olimpijczycy_wsrod_zakwalifikowanych": round(sum(r["olympiansCount"] or 0 for r in rekordy) / zakwal, 4),
     }
@@ -151,7 +153,23 @@ def wskazniki_generatora(seed: int) -> dict:
         "zwolnieni_z_e8_wsrod_kandydatow": round(sum(bool(k.zwolnienia) for k in n.kandydaci) / len(n.kandydaci), 4),
         "wyroznienia_wsrod_kandydatow": round(sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci), 3),
         **_rozklad_ocen(n),
+        "przyjeci_wg_typu": wg_typu(n),
     }
+
+
+def _vulcan_przyjeci_wg_typu(rekordy) -> dict:
+    """Zakwalifikowani wg typu szkoły: wyróżnienia, średnie punkty (ważone liczbą zakwalifikowanych), wypełnienie."""
+    a: dict[str, list] = {}
+    for r in rekordy:
+        t = _typ_z_nazwy(r["_school"]).value
+        x = a.setdefault(t, [0, 0, 0.0, 0])
+        q = r["qualifiedCandidatesCount"] or 0
+        x[0] += r["certificatesWithDistinctionCount"] or 0
+        x[1] += q
+        x[2] += (r["averageScore"] or 0) * q
+        x[3] += r["numberOfOfferedPlaces"]
+    return {t: {"przyjeci": m, "miejsca": mi, "wypelnienie": round(m / mi, 3), "wyroznienia": round(w / m, 3),
+                "srednie_punkty": round(s / m, 1)} for t, (w, m, s, mi) in a.items()}
 
 
 def _rozklad_ocen(n) -> dict:
@@ -253,6 +271,17 @@ def raport(v: dict, g: dict, seedy: list[int]) -> str:
     if c:
         w.append("**Oddział po oddziale (tryb wiernej kopii, E1-D40):** korelacja chętnych na miejsce w każdym z 111 oddziałów, "
                  f"generator vs VULCAN 2026 — Spearman {_f(c['spearman'])}, Pearson {_f(c['pearson'])} (1 = ten sam porządek popularności).\n")
+    w.append("**Przyjęci wg typu szkoły — PRZYBLIŻONY przydział (E1-D44):** generator: odroczona akceptacja na przybliżonych "
+             "punktach (`przydzial_przyblizony.py`: bez osiągnięć, pierwszeństwa, remisów i rundy uzupełniającej) — miernik "
+             "pomocniczy do czasu silnika; VULCAN: zakwalifikowani w oddziałach ogólnodostępnych.\n")
+    w.append("| Typ szkoły | Wyróżnienia: VULCAN | generator | Średnie punkty: VULCAN | generator | Wypełnienie miejsc: VULCAN | generator |")
+    w.append("| --- | --- | --- | --- | --- | --- | --- |")
+    for t, vv in v["przyjeci_wg_typu"].items():
+        gg = g["przyjeci_wg_typu"].get(t)
+        if gg:
+            w.append(f"| {t} | {_pct(vv['wyroznienia'])} | {_pct(gg['wyroznienia'])} | {_f(vv['srednie_punkty'])} | "
+                     f"{_f(gg['srednie_punkty'])} | {_pct(vv['wypelnienie'])} | {_pct(gg['wypelnienie'])} |")
+    w.append("")
     z = g["zroznicowanie_rankingow"]
     w.append("## 4. Zróżnicowanie rankingów oddziałów (E1-D39)\n")
     w.append("Pary zestawów przedmiotów punktowanych w wygenerowanym naborze; **przybliżone punkty** (E8, oceny §4 z polskiego, "

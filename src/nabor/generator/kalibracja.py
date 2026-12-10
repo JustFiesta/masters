@@ -77,9 +77,15 @@ E8_SREDNIA_DOCELOWA = {"jezyk_polski": 72.4, "matematyka": 65.6, "jezyk_obcy": 8
 # Po kalibracji: t = 0 → ok. 27% szóstek, 74% uczniów z ≥ 1 szóstką (v0.3–v0.7);
 #                t = 1 → ok. 3–4% szóstek, ok. 20% uczniów z ≥ 1 szóstką.
 ROZKLAD_OCEN_SZEROKI = {2: 0.05, 3: 0.20, 4: 0.35, 5: 0.30, 6: 0.10}
-ROZKLAD_OCEN_OSZCZEDNY = {2: 0.02, 3: 0.08, 4: 0.25, 5: 0.63, 6: 0.02}
+ROZKLAD_OCEN_OSZCZEDNY = {2: 0.11, 3: 0.29, 4: 0.30, 5: 0.29, 6: 0.01}  # E1-D48 (E1-D47: 10/27/30/32,5/0,5; E1-D46: 5/16/21/57,5/0,5; v0.8: 2/8/25/63/2)
 OSZCZEDNOSC_SZOSTEK = 1.0  # domyślna wartość parametru scenariusza (decyzja autora, E1-D43)
 ROZKLAD_OCEN = ROZKLAD_OCEN_SZEROKI  # zgodność wsteczna (nieużywane przez generator)
+
+# Zgodność ocen ze zdolnością mierzoną egzaminem (E1-D44): oceny ze świadectwa (i zachowanie) zależą od
+# r·z + √(1 − r²)·u, gdzie z — zdolność wspólna z E8, u — „łagodność oceniania” (szkoła, nauczyciel)
+# niezależna od z. r = 1 → jak v0.8. Rozkład brzegowy ocen się nie zmienia (kalibracja wyróżnień bez zmian).
+# Kalibracja: udział wyróżnień wśród przyjętych do techników ≈ 27% (VULCAN 2026) w przybliżonym przydziale.
+ZGODNOSC_OCEN_Z_E8 = 0.8  # E1-D50 (E1-D46: 0,85; E1-D45: 0,7)
 
 # Przesunięcie cechy ukrytej oceny wg przedmiotu (E1-Z12, założenie): przedmioty „łatwiej oceniane” wyżej,
 # ścisłe niżej; pozostałe 0. W jednostkach odchylenia standardowego cechy.
@@ -88,14 +94,23 @@ PRZESUNIECIE_PRZEDMIOTU = {
     "matematyka": -0.2, "fizyka": -0.2, "chemia": -0.2,
 }
 
+# Szóstki skupione w „łatwiejszych” przedmiotach (E1-Z14): te przedmioty mają WŁASNY kształt rozkładu
+# (zamiast kształtu z oszczednosc_szostek i przesunięcia z PRZESUNIECIE_PRZEDMIOTU); δ wspólne.
+# None = wyłączone (jak v0.9).
+PRZEDMIOTY_LATWE = ("wychowanie_fizyczne", "plastyka", "muzyka", "technika")
+ROZKLAD_OCEN_LATWE: dict[int, float] | None = {2: 0.03, 3: 0.08, 4: 0.21, 5: 0.60, 6: 0.08}  # E1-D50 (E1-D47: 2/6/17/60/15)
+# Waga zdolności w cesze ocen z przedmiotów „łatwych” (E1-Z14): szóstki z nich dostają głównie zdolniejsi;
+# None = jak pozostałe przedmioty (waga_zdolnosci_w_ocenach).
+WAGA_Z_LATWE: float | None = 0.9  # E1-D47
+
 # Świadectwo z wyróżnieniem (§19 rozp. o ocenianiu): średnia ocen ≥ 4,75 i zachowanie ≥ bardzo dobre.
 PROG_SREDNIEJ_WYROZNIENIA = 4.75
 MIN_ZACHOWANIE_WYROZNIENIA = 5
 # Cel kalibracji (E1-Z8): VULCAN Rzeszów 2026 — 56,1% zakwalifikowanych ma wyróżnienie; generator
 # przyjmuje ok. 53% WSZYSTKICH kandydatów (kandydaci ≈ zakwalifikowani przy 0,9 kandydata na miejsce).
-UDZIAL_WYROZNIEN_DOCELOWY = 0.53
+UDZIAL_WYROZNIEN_DOCELOWY = 0.54  # E1-D49: wśród przyjętych ≈ 56% jak VULCAN (E1-D46: 0,56; v0.3–v0.9: 0,53)
 # Waga zdolności z w cesze ukrytej ocen (domyślna wartość parametru scenariusza, E1-D39).
-WAGA_ZDOLNOSCI_W_OCENACH = 0.75
+WAGA_ZDOLNOSCI_W_OCENACH = 0.85  # E1-D47 (v0.5–v0.9: 0,75)
 
 # Premia za popularność oddziału (E1-D41): plik z wartościami α dla trybu wiernej kopii; przeliczanie:
 # uv run python -m nabor.generator.kalibruj_popularnosc
@@ -103,7 +118,7 @@ PLIK_PREMII_POPULARNOSCI = Path(__file__).resolve().parents[3] / "data" / "kalib
 # Parametry scenariusza, które nie wpływają na wybór oddziałów (pomijane przy sprawdzaniu zgodności pliku):
 # ziarna, sam przełącznik, cechy kandydatów niewchodzące do preferencji, opcje trybu losowego.
 PARAMETRY_BEZ_WPLYWU_NA_PREMIE = (
-    "seed", "seed_losowania", "premia_popularnosci", "waga_zdolnosci_w_ocenach", "oszczednosc_szostek", "udzial_tytulow_pierwszenstwa",
+    "seed", "seed_losowania", "premia_popularnosci", "waga_zdolnosci_w_ocenach", "oszczednosc_szostek", "zgodnosc_ocen_z_e8", "udzial_tytulow_pierwszenstwa",
     "udzial_zwolnien_innych", "udzial_szkol_z_kryteriami_praktyki", "liczba_szkol",
 )
 
@@ -114,7 +129,7 @@ PROBA_KALIBRACJI = 20_000
 # Rozkład ocen zachowania (1…6) — placeholder (E1-Z8): 80% co najmniej bardzo dobre.
 ROZKLAD_ZACHOWANIA = {1: 0.005, 2: 0.015, 3: 0.05, 4: 0.13, 5: 0.37, 6: 0.43}
 # Waga zdolności z w cesze ukrytej zachowania (wcześniej 0,4; podniesiona, E1-Z8).
-WAGA_Z_ZACHOWANIA = 0.6
+WAGA_Z_ZACHOWANIA = 0.9  # E1-D50: średnia ≥ 4,75 → zachowanie ≥ bdb w ok. 99% (było 0,6: 93%)
 
 # Tytuły dające pierwszeństwo (art. 132 PO, E1-D32): laureat/finalista olimpiady ogólnopolskiej albo
 # laureat konkursu przedmiotowego kuratora. Udział łącznie: VULCAN Rzeszów 2026, „olimpijczycy” = 2,1%

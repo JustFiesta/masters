@@ -35,7 +35,7 @@ from nabor.model.walidacja import daje_celujacy_44j
 from nabor.model.szkola import KRYTERIA_USTAWOWE, KryteriumExAequo, Oddzial, Szkola
 from nabor.model.wniosek import Wniosek
 
-WERSJA_GENERATORA = "0.8"
+WERSJA_GENERATORA = "0.9"
 TRYBY_SZKOL = ("rzeszow2026", "losowe")
 NAZWA_TYPU = {
     TypSzkoly.LICEUM: "Liceum Ogólnokształcące",
@@ -64,6 +64,8 @@ class ParametryScenariusza:
         mniej = oceny ucznia bardziej zróżnicowane między przedmiotami = rankingi oddziałów mniej podobne.
     oszczednosc_szostek: kształt rozkładu ocen (0–1, E1-D43): 0 = szeroki (ok. 27% szóstek, v0.7),
         1 = oszczędny (ok. 3–4% szóstek, prawie same piątki); udział wyróżnień zawsze ok. 53%.
+    zgodnosc_ocen_z_e8: związek ocen ze świadectwa ze zdolnością mierzoną E8 (0–1, E1-D44); 1 = pełny (v0.8),
+        mniej = większy wpływ „łagodności oceniania” → więcej wyróżnień u kandydatów o średnich wynikach E8.
     udzial_tytulow_pierwszenstwa: odsetek kandydatów z tytułem dającym pierwszeństwo (art. 132 PO, E1-D32).
     udzial_zwolnien_innych: odsetek zwolnionych z E8 z przyczyn losowych/zdrowotnych (art. 44zw/44zz, E1-D33).
     """
@@ -84,12 +86,15 @@ class ParametryScenariusza:
     udzial_szkol_z_kryteriami_praktyki: float = K.UDZIAL_SZKOL_Z_KRYTERIAMI_PRAKTYKI
     waga_zdolnosci_w_ocenach: float = K.WAGA_ZDOLNOSCI_W_OCENACH
     oszczednosc_szostek: float = K.OSZCZEDNOSC_SZOSTEK
+    zgodnosc_ocen_z_e8: float = K.ZGODNOSC_OCEN_Z_E8
     udzial_tytulow_pierwszenstwa: float = K.UDZIAL_TYTULOW_PIERWSZENSTWA
     udzial_zwolnien_innych: float = K.UDZIAL_ZWOLNIEN_INNYCH
 
     def __post_init__(self) -> None:
         if self.szkoly not in TRYBY_SZKOL:
             raise ValueError(f"szkoly: {self.szkoly!r} — dozwolone {TRYBY_SZKOL}")
+        if not 0.0 <= self.zgodnosc_ocen_z_e8 <= 1.0:
+            raise ValueError("zgodnosc_ocen_z_e8 musi być w [0, 1] (E1-D44)")
         if not 0.0 <= self.oszczednosc_szostek <= 1.0:
             raise ValueError("oszczednosc_szostek musi być w [0, 1] (E1-D43)")
         if self.liczba_szkol is not None and self.szkoly != "losowe":
@@ -225,7 +230,8 @@ def _cecha(z: np.ndarray, o: np.ndarray, rng: np.random.Generator, waga_z: float
 
 def _cechy_swiadectwa(z, o, rng, waga_z: float = K.WAGA_ZDOLNOSCI_W_OCENACH) -> tuple[dict, np.ndarray]:
     """Cechy ukryte ocen (po jednej na przedmiot) i oceny zachowania (już jako kategorie 1–6)."""
-    cechy_ocen = {p: _cecha(z, o, rng, waga_z, K.ORIENTACJA_PRZEDMIOTU[p]) for p in Przedmiot}
+    cechy_ocen = {p: _cecha(z, o, rng, K.WAGA_Z_LATWE if K.WAGA_Z_LATWE is not None and p.value in K.PRZEDMIOTY_LATWE
+                            else waga_z, K.ORIENTACJA_PRZEDMIOTU[p]) for p in Przedmiot}
     kat_zach, progi_zach = _progi(K.ROZKLAD_ZACHOWANIA)
     zachowanie = np.array(kat_zach)[np.searchsorted(progi_zach, _cecha(z, o, rng, K.WAGA_Z_ZACHOWANIA, (0, 0, 0)))]
     return cechy_ocen, zachowanie
@@ -240,8 +246,16 @@ def ksztalt_ocen(oszczednosc: float) -> dict[int, float]:
 def _oceny(cechy_ocen: dict, delta: float, oszczednosc: float = K.OSZCZEDNOSC_SZOSTEK) -> dict:
     """Oceny 2–6: cecha + przesunięcie przedmiotu (E1-Z12) + δ, pocięta progami kształtu (E1-D43)."""
     kat_ocen, progi_ocen = _progi(ksztalt_ocen(oszczednosc))
-    return {p: np.array(kat_ocen)[np.searchsorted(progi_ocen, c + delta + K.PRZESUNIECIE_PRZEDMIOTU.get(p.value, 0.0))]
-            for p, c in cechy_ocen.items()}
+    latwe = K.ROZKLAD_OCEN_LATWE is not None
+    if latwe:
+        kat_l, progi_l = _progi(K.ROZKLAD_OCEN_LATWE)
+    wynik = {}
+    for p, c in cechy_ocen.items():
+        if latwe and p.value in K.PRZEDMIOTY_LATWE:  # E1-Z14: własny kształt, bez przesunięcia przedmiotu
+            wynik[p] = np.array(kat_l)[np.searchsorted(progi_l, c + delta)]
+        else:
+            wynik[p] = np.array(kat_ocen)[np.searchsorted(progi_ocen, c + delta + K.PRZESUNIECIE_PRZEDMIOTU.get(p.value, 0.0))]
+    return wynik
 
 
 def _udzial_wyroznien(oceny: dict, zachowanie: np.ndarray) -> float:
@@ -338,7 +352,9 @@ def _generuj_kandydatow(n: int, rng: np.random.Generator, p: "ParametryScenarius
         wyniki, centyle, delta = _skala_e8(przedmiot.value)
         e8[przedmiot] = _kwantyl(cecha(0.8, kierunek) + delta, wyniki, centyle)
 
-    cechy_ocen, zachowanie = _cechy_swiadectwa(z, o, rng, p.waga_zdolnosci_w_ocenach)
+    r = p.zgodnosc_ocen_z_e8  # E1-D44: zdolność „świadectwowa” = r·z + √(1 − r²)·łagodność oceniania
+    z_sw = z if r >= 1 else r * z + np.sqrt(1 - r * r) * rng.normal(size=len(z))
+    cechy_ocen, zachowanie = _cechy_swiadectwa(z_sw, o, rng, p.waga_zdolnosci_w_ocenach)
     oceny = _oceny(cechy_ocen, _przesuniecie_ocen(p.waga_zdolnosci_w_ocenach, p.oszczednosc_szostek), p.oszczednosc_szostek)
 
     logit = np.log(K.P_OSIAGNIECIE_SREDNIO / (1 - K.P_OSIAGNIECIE_SREDNIO))

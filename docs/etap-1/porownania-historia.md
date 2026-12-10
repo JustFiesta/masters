@@ -238,3 +238,86 @@ Zmiany od v0.7: kształt rozkładu ocen = mieszanka szeroki/oszczędny, domyśln
 | Popularność oddziałów vs VULCAN (Spearman) | — | 0,98 | 0,98 (bez zmian; oceny nie wpływają na preferencje) |
 
 Wniosek: szóstki zredukowane bez zmiany udziału wyróżnień i popytu. Rankingi oddziałów nadal prawie wspólne. Rozkład ocen pozostaje założeniem — brak danych empirycznych (research 2026-12-10).
+
+### P15. Wyróżnienia wg typu szkoły — `zgodnosc_ocen_z_e8` (v0.9, 10 seedów)
+
+Zmiany od v0.8: parametr r = 0,7 (oceny częściowo niezależne od zdolności mierzonej E8, E1-D45); nowy miernik „przyjęci wg typu szkoły” z przybliżonego przydziału (DA na punktach przybliżonych, `przydzial_przyblizony.py`). Premie popularności przeliczone (Spearman test 0,989).
+
+| Typ | Wyróżnienia VULCAN | v0.8 (r = 1, seedy 0–3) | v0.9 (r = 0,7) | Średnie punkty VULCAN / v0.9 | Wypełnienie VULCAN / v0.9 |
+| --- | --- | --- | --- | --- | --- |
+| Licea | 88,8% | 84,2% | 79,1% | 160,1 / 158,7 | 89,4% / 99,0% |
+| Technika | 26,6% | 15,0% | 28,3% | 116,4 / 122,3 | 83,1% / 70,2% |
+| Branżowe | 0,0% | 0,0% | 3,7% | 63,1 / 76,1 | 57,1% / 34,6% |
+
+Pozostałe bez zmian: wyróżnienia ogółem 53,2%, kandydaci z ≥ 1 szóstką 22,9%, popularność oddziałów Spearman 0,98.
+
+Wniosek: technika dopasowane; licea zaniżone przez pełne wypełnienie LO w generatorze (99% vs 89% w VULCAN) — nowa rozbieżność do zbadania razem z niższym wypełnieniem techników i branżowych.
+
+### P16. Przeszukiwanie parametrów — przyjęci wg typu szkoły (v0.9 + E1-D46)
+
+Metoda: dla każdego ustawienia przeliczane premie popularności (4 iteracje, seedy 0–1), potem przybliżony przydział (seedy 5–8). Błąd = Σ |wyróżnienia − VULCAN| (pp) + Σ |punkty − VULCAN|. Skrypt roboczy (scratchpad), wyniki poniżej.
+
+| Ustawienie | LO wyr / pkt | T wyr / pkt | BS wyr / pkt | Błąd |
+| --- | --- | --- | --- | --- |
+| VULCAN 2026 | 89% / 160 | 27% / 116 | 0% / 63 | — |
+| v0.9 przed E1-D46 (kształt 2/8/25/63/2, r 0,7, cel 53%) | 79 / 159 | 28 / 122 | 2 / 70 | 27 |
+| + `waga_poziomu` 2 | 79 / 159 | 29 / 123 | 2 / 73 | 31 |
+| + `kandydaci_na_miejsce` 1,0 | 83 / 160 | 28 / 123 | 2 / 75 | 27 |
+| kształt 5/18/18/56/3, r 0,85, cel 56% | 84 / 160 | 27 / 121 | 0 / 66 | 12 |
+| kształt 6/22/16/53/3, r 0,9, cel 58%, kand. 0,95 | 87 / 161 | 28 / 122 | 1 / 67 | 15 |
+| **kształt 5/16/21/57,5/0,5, r 0,85, cel 56% (wybrane)** | 84 / 159 | 27 / 121 | 0 / 67 | 14 |
+| j.w. + `waga_zdolnosci_w_ocenach` 0,6 | 83 / 159 | 28 / 123 | 1 / 75 | 28 |
+| j.w. + `waga_zdolnosci_w_ocenach` 0,5 | 82 / 159 | 29 / 124 | 2 / 80 | 37 |
+
+Pełny raport (10 seedów, wybrane): wyróżnienia LO / T / BS 84,2 / 27,1 / 0,7%; punkty 159,6 / 121,6 / 69,7; wypełnienie 98,9 / 70,7 / 34,7% (VULCAN 89,4 / 83,1 / 57,1%); wyróżnienia ogółem 56,4%; oceny 2–6: 1,6 / 7,6 / 14,0 / 74,6 / 2,3%; z ≥ 1 szóstką 16,5%; same piątki ok. 16%; popularność oddziałów Spearman 0,98.
+
+Wnioski: (1) BS 0% wyróżnień wymaga cięższego dolnego ogona ocen i spójnych ocen ucznia. (2) Pozostałe rozbieżności: LO −5 pp wyróżnień, T +5 pkt, BS +7 pkt (BS: tylko ok. 80 przyjętych, duży rozrzut 61–75). (3) Wypełnienie nie do dopasowania samym przydziałem — VULCAN zostawia puste miejsca w oddziałach z nadmiarem chętnych (VI LO biol-chem: 68 miejsc, 619 chętnych, 49 zakwalifikowanych), co wskazuje na odpływ po kwalifikacji (hipoteza). (4) Spójność ocen a „same piątki”: dane VULCAN przemawiają za spójnymi ocenami; 16% uczniów z samymi piątkami to koszt dopasowania.
+
+### P17. Szóstki w łatwych przedmiotach u zdolniejszych (v0.9 + E1-D47, 10 seedów)
+
+Zmiany od E1-D46: własny kształt i waga zdolności 0,9 dla WF, plastyki, muzyki, techniki; cięższy dolny ogon w przedmiotach głównych; `waga_zdolnosci_w_ocenach` 0,85 (E1-Z14, E1-D47). Przeszukiwanie (seedy 5–8, premie przeliczane):
+
+| Ustawienie | T wyr / pkt | BS wyr / pkt | Szóstki | Z ≥ 1 szóstką | Oceny 2–4 | Same 5 | Błąd |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E1-D46 | 27 / 121 | 0 / 67 | 2,5% | 17% | 23% | 16,6% | 14 |
+| łatwe 6: 15%, waga jak inne | 26 / 120 | 0 / 66 | 10,1% | 62% | — | 0,8% | 13 |
+| + waga zdolności w łatwych 0,9 | 26 / 121 | 0 / 66 | 10,4% | 52% | — | 1,1% | 13 |
+| + główne 10/27/30/32,5/0,5, waga 0,85 (**wybrane**) | 26 / 119 | 0 / 61 | 14,6% | 63% | 26% | 0,2% | 10 |
+| j.w., waga 0,92, w łatwych 0,95 | 25 / 118 | 0 / 56 | 14,1% | 58% | 27% | 0,4% | 14 |
+
+Pełny raport (10 seedów, wybrane): wyróżnienia LO / T / BS 84,9 / 26,3 / 0,4% (VULCAN 88,8 / 26,6 / 0,0); punkty 159,6 / 119,2 / 63,6 (160,1 / 116,4 / 63,1); oceny 2–6: 1,3 / 7,9 / 17,7 / 59,0 / 14,2%; z ≥ 1 szóstką 62,8%; wyróżnienia ogółem 56,5%; popularność oddziałów Spearman 0,98; zróżnicowanie rankingów Spearman min 0,993.
+
+Wnioski: najlepsze dopasowanie przyjętych do tej pory (BS punkty 63,6 vs 63,1); same piątki praktycznie znikają. Udział ocen 2–4 ograniczony przez 56% wyróżnień. Pozostają: LO −4 pp wyróżnień i wypełnienie miejsc (P16).
+
+### P18. Więcej szóstek w przedmiotach głównych (E1-D48, 10 seedów)
+
+Przeszukiwanie (seedy 5–8, premie przeliczane; łatwe przedmioty jak E1-D47):
+
+| Kształt główne (2/3/4/5/6) | `waga_zdolnosci_w_ocenach` | 6 w głównych | 2–4 ogółem | Oceny ≤ 4: bez wyr. / z wyr. | T pkt | BS pkt | Błąd |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10/27/30/32,5/0,5 (E1-D47) | 0,85 | 4,9% | 26% | 9,1 / — | 119 | 61 | 10 |
+| **11/29/30/29/1 (wybrane)** | 0,85 | 8,9% | 27% | 9,2 / 1,1 | 119 | 61 | 10 |
+| 12/31/30/25,5/1,5 | 0,85 | 13,0% | 27% | 9,2 / — | 118 | 61 | 10 |
+| 13/32/30/23/2 | 0,85 | 16,6% | 28% | 9,3 / — | 118 | 60 | 10 |
+| 11/29/30/29/1 | 0,75 | 9,5% | 26% | 8,3 / 1,4 | 120 | 66 | 12 |
+| 11/29/30/29/1 | 0,65 | 9,8% | 25% | 7,7 / 1,7 | 121 | 71 | 19 |
+
+Pełny raport (wybrane): przyjęci LO / T / BS — wyróżnienia 84,9 / 26,4 / 0,4%, punkty 159,9 / 119,2 / 63,6; oceny 2–6: 1,2 / 8,1 / 17,9 / 55,1 / 17,8%; z ≥ 1 szóstką 65,5%.
+
+Wniosek: szóstki w głównych da się ustawić niezależnie od dopasowania do VULCAN; udział ocen 2–4 jest wyznaczony przez udział wyróżnień (ok. 27% przy 56%).
+
+### P19. Zachowanie a wyróżnienie, mniej szóstek z łatwych, cel 54% (E1-D49, E1-D50, 10 seedów)
+
+Zmiany: cel wyróżnień 54% kandydatów (≈ 56,7% przyjętych, VULCAN 56,1%); r = 0,8; `WAGA_Z_ZACHOWANIA` 0,9; kształt łatwych 3/8/21/60/8. Przeszukiwanie (seedy 5–8):
+
+| Ustawienie | T wyr / pkt | BS wyr / pkt | Mediana średniej | Zach. ≥ bdb przy śr. ≥ 4,75 | Z ≥ 1 szóstką z łatwych | Oceny 2–4 | Błąd |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| cel 54%, r 0,8, zach. 0,6 | 25 / 118 | 0 / 62 | 4,88 | 93% | 64% | 28% | 12 |
+| + zach. 0,9 | 23 / 116 | 0 / 60 | 4,82 | 99% | 60% | 31% | 13 |
+| **+ łatwe 3/8/21/60/8 (wybrane, r 0,8)** | 24 / 117 | 0 / 61 | 4,82 | 99% | 44–47% | 30% | 12 |
+| j.w., r 0,75 | 25 / 117 | 1 / 63 | 4,82 | 99% | 47% | 30% | 11 |
+| j.w., r 0,7 | 27 / 118 | 3 / 66 | 4,82 | 99% | 47% | 30% | 15 |
+
+Pełny raport (wybrane): przyjęci LO / T / BS — wyróżnienia 84,3 / 24,1 / 0,6% (VULCAN 88,8 / 26,6 / 0,0), punkty 159,1 / 117,6 / 63,5 (160,1 / 116,4 / 63,1); oceny 2–6: 1,6 / 9,5 / 19,8 / 56,6 / 12,5%; z ≥ 1 szóstką 47,1%; wyróżnienia ogółem 54,6% kandydatów.
+
+Wniosek: punkty przyjętych najbliżej VULCAN do tej pory (T 117,6 vs 116,4); więcej ocen 2–4 (30%), mediana średniej 4,82. Technika −2,5 pp wyróżnień przy r = 0,8 (decyzja autora).
