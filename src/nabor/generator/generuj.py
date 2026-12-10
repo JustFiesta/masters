@@ -63,7 +63,7 @@ class ParametryScenariusza:
     waga_zdolnosci_w_ocenach: jak mocno oceny z przedmiotów zależą od wspólnej zdolności (0–1, E1-D39);
         mniej = oceny ucznia bardziej zróżnicowane między przedmiotami = rankingi oddziałów mniej podobne.
     oszczednosc_szostek: kształt rozkładu ocen (0–1, E1-D43): 0 = szeroki (ok. 27% szóstek, v0.7),
-        1 = oszczędny (ok. 3–4% szóstek, prawie same piątki); udział wyróżnień zawsze ok. 53%.
+        1 = oszczędny (mało szóstek w przedmiotach głównych); udział wyróżnień zawsze = K.UDZIAL_WYROZNIEN_DOCELOWY.
     zgodnosc_ocen_z_e8: związek ocen ze świadectwa ze zdolnością mierzoną E8 (0–1, E1-D44); 1 = pełny (v0.8),
         mniej = większy wpływ „łagodności oceniania” → więcej wyróżnień u kandydatów o średnich wynikach E8.
     udzial_tytulow_pierwszenstwa: odsetek kandydatów z tytułem dającym pierwszeństwo (art. 132 PO, E1-D32).

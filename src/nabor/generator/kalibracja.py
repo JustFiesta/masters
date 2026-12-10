@@ -96,7 +96,7 @@ PRZESUNIECIE_PRZEDMIOTU = {
 
 # Szóstki skupione w „łatwiejszych” przedmiotach (E1-Z14): te przedmioty mają WŁASNY kształt rozkładu
 # (zamiast kształtu z oszczednosc_szostek i przesunięcia z PRZESUNIECIE_PRZEDMIOTU); δ wspólne.
-# None = wyłączone (jak v0.9).
+# None = wyłączone (jak przed E1-D47).
 PRZEDMIOTY_LATWE = ("wychowanie_fizyczne", "plastyka", "muzyka", "technika")
 ROZKLAD_OCEN_LATWE: dict[int, float] | None = {2: 0.03, 3: 0.08, 4: 0.21, 5: 0.60, 6: 0.08}  # E1-D50 (E1-D47: 2/6/17/60/15)
 # Waga zdolności w cesze ocen z przedmiotów „łatwych” (E1-Z14): szóstki z nich dostają głównie zdolniejsi;
@@ -106,8 +106,8 @@ WAGA_Z_LATWE: float | None = 0.9  # E1-D47
 # Świadectwo z wyróżnieniem (§19 rozp. o ocenianiu): średnia ocen ≥ 4,75 i zachowanie ≥ bardzo dobre.
 PROG_SREDNIEJ_WYROZNIENIA = 4.75
 MIN_ZACHOWANIE_WYROZNIENIA = 5
-# Cel kalibracji (E1-Z8): VULCAN Rzeszów 2026 — 56,1% zakwalifikowanych ma wyróżnienie; generator
-# przyjmuje ok. 53% WSZYSTKICH kandydatów (kandydaci ≈ zakwalifikowani przy 0,9 kandydata na miejsce).
+# Cel kalibracji (E1-Z8, E1-D49): VULCAN Rzeszów 2026 — 56,1% zakwalifikowanych ma wyróżnienie; generator
+# przyjmuje 54% WSZYSTKICH kandydatów, co w przybliżonym przydziale daje ok. 56–57% wśród przyjętych.
 UDZIAL_WYROZNIEN_DOCELOWY = 0.54  # E1-D49: wśród przyjętych ≈ 56% jak VULCAN (E1-D46: 0,56; v0.3–v0.9: 0,53)
 # Waga zdolności z w cesze ukrytej ocen (domyślna wartość parametru scenariusza, E1-D39).
 WAGA_ZDOLNOSCI_W_OCENACH = 0.85  # E1-D47 (v0.5–v0.9: 0,75)
