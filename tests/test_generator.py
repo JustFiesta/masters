@@ -106,3 +106,79 @@ def test_udzial_wyroznien_bliski_celowi_kalibracji():
     n = generuj()
     udzial = sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci)
     assert abs(udzial - K.UDZIAL_WYROZNIEN_DOCELOWY) < 0.03
+
+
+def _ma_tytul_pierwszenstwa(k) -> bool:
+    from nabor.model.katalogi import RodzajZawodow, Tytul, Zakres
+
+    return any(
+        o.zakres is Zakres.PRZEDMIOTOWY
+        and (o.rodzaj is RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA
+             or (o.rodzaj is RodzajZawodow.KONKURS_KURATORA and o.tytul is Tytul.LAUREAT))
+        for o in k.osiagniecia
+    )
+
+
+def test_udzial_tytulow_pierwszenstwa_rowny_parametrowi():
+    n = generuj(ParametryScenariusza(seed=3, udzial_tytulow_pierwszenstwa=0.05, liczba_szkol=MALY.liczba_szkol))
+    assert sum(map(_ma_tytul_pierwszenstwa, n.kandydaci)) == round(0.05 * len(n.kandydaci))
+
+
+def test_zwolnienie_44zx_dokladnie_dla_tytulow_z_przedmiotow_e8():
+    """E1-D34: tytuł z polskiego/matematyki/języka obcego → zwolnienie z tego przedmiotu i brak wyniku; inne dziedziny → brak zwolnienia."""
+    from nabor.generator.generuj import E8_DLA_PRZEDMIOTU
+    from nabor.model.katalogi import PodstawaZwolnienia
+
+    n = generuj(ParametryScenariusza(seed=4, udzial_tytulow_pierwszenstwa=0.2, liczba_szkol=MALY.liczba_szkol))
+    assert waliduj(n) == []
+    for k in n.kandydaci:
+        oczekiwane = {E8_DLA_PRZEDMIOTU[o.dziedzina] for o in k.osiagniecia
+                      if o.zakres.value == "przedmiotowy" and o.dziedzina in E8_DLA_PRZEDMIOTU}
+        zwolnione = {z.przedmiot for z in k.zwolnienia if z.podstawa is PodstawaZwolnienia.TYTUL_LAUREATA_FINALISTY}
+        assert zwolnione == oczekiwane
+        assert not (zwolnione & set(k.wyniki_e8))
+
+
+def test_tytuly_maja_kandydaci_o_wysokich_wynikach():
+    """Spójność (E1-D13): posiadacze tytułów mają wyraźnie wyższe wyniki E8 niż ogół."""
+    import numpy as np
+
+    n = generuj(ParametryScenariusza(seed=5))
+    srednia = lambda ks: np.mean([v for k in ks for v in k.wyniki_e8.values()])
+    z_tytulem = [k for k in n.kandydaci if _ma_tytul_pierwszenstwa(k)]
+    assert len(z_tytulem) > 0
+    assert srednia(z_tytulem) > srednia(n.kandydaci) + 10
+
+
+def test_inne_zwolnienia_domyslnie_brak_a_wlaczone_przechodza_walidacje():
+    from nabor.model.katalogi import PodstawaZwolnienia
+
+    inne = {PodstawaZwolnienia.CALY_EGZAMIN, PodstawaZwolnienia.PRZEDMIOT}
+    assert not any(z.podstawa in inne for k in generuj().kandydaci for z in k.zwolnienia)
+    n = generuj(ParametryScenariusza(seed=6, udzial_zwolnien_innych=0.05, liczba_szkol=MALY.liczba_szkol))
+    assert waliduj(n) == []
+    assert any(z.podstawa is PodstawaZwolnienia.CALY_EGZAMIN for k in n.kandydaci for z in k.zwolnienia)
+    assert any(not k.wyniki_e8 for k in n.kandydaci)
+
+
+def test_ocena_celujaca_44j_tylko_dla_tytulow_z_ustawy():
+    """E1-D35: laureat konkursu przedmiotowego kuratora i laureat/finalista olimpiady mają 6 z przedmiotu tytułu."""
+    from nabor.generator.generuj import daje_celujacy_44j
+    from nabor.model.kandydat import Osiagniecie
+    from nabor.model.katalogi import Przedmiot, RodzajZawodow, Szczebel, Tytul, Zakres
+
+    n = generuj(ParametryScenariusza(seed=4, udzial_tytulow_pierwszenstwa=0.2, liczba_szkol=MALY.liczba_szkol))
+    objete = [(k, o) for k in n.kandydaci for o in k.osiagniecia if daje_celujacy_44j(o)]
+    assert objete
+    assert all(int(k.oceny[o.dziedzina]) == 6 for k, o in objete)
+
+    def osiag(rodzaj, zakres, szczebel, tytul):
+        return Osiagniecie("x", rodzaj, zakres, szczebel, tytul, dziedzina=Przedmiot.MATEMATYKA)
+
+    K, O = RodzajZawodow.KONKURS_KURATORA, RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA
+    assert daje_celujacy_44j(osiag(K, Zakres.PRZEDMIOTOWY, Szczebel.WOJEWODZKI, Tytul.LAUREAT))
+    assert daje_celujacy_44j(osiag(K, Zakres.PRZEDMIOTOWY, Szczebel.PONADWOJEWODZKI, Tytul.LAUREAT))
+    assert daje_celujacy_44j(osiag(O, Zakres.PRZEDMIOTOWY, Szczebel.KRAJOWY, Tytul.FINALISTA))
+    assert not daje_celujacy_44j(osiag(K, Zakres.PRZEDMIOTOWY, Szczebel.WOJEWODZKI, Tytul.FINALISTA))
+    assert not daje_celujacy_44j(osiag(K, Zakres.TEMATYCZNY, Szczebel.WOJEWODZKI, Tytul.LAUREAT))
+    assert not daje_celujacy_44j(osiag(RodzajZawodow.INNE_ZAWODY, Zakres.PRZEDMIOTOWY, Szczebel.KRAJOWY, Tytul.LAUREAT))

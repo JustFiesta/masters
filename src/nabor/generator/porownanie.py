@@ -20,7 +20,7 @@ import numpy as np
 
 from nabor.generator import kalibracja as K
 from nabor.generator.generuj import WERSJA_GENERATORA, ParametryScenariusza, generuj
-from nabor.model.katalogi import TypSzkoly, Zachowanie
+from nabor.model.katalogi import PrzedmiotE8, RodzajZawodow, Tytul, TypSzkoly, Zachowanie, Zakres
 
 REPO = Path(__file__).resolve().parents[3]
 VULCAN = REPO / "data" / "zrodla" / "vulcan-rzeszow-stat-2024-2026.json"
@@ -82,7 +82,8 @@ def wskazniki_generatora(seed: int) -> dict:
     for o in n.oddzialy:
         miejsca_typ[typ_szkoly[o.szkola_id]] += o.pojemnosc
         wpisy_typ[typ_szkoly[o.szkola_id]] += wpisy[o.id]
-    e8 = np.array([[k.wyniki_e8[p] for p in sorted(k.wyniki_e8, key=lambda p: p.value)] for k in n.kandydaci])
+    przedmioty_e8 = sorted(PrzedmiotE8, key=lambda p: p.value)
+    e8 = np.array([[k.wyniki_e8.get(p, np.nan) for p in przedmioty_e8] for k in n.kandydaci], dtype=float)
     return {
         "szkoly": len(n.szkoly),
         "oddzialy": len(n.oddzialy),
@@ -94,8 +95,13 @@ def wskazniki_generatora(seed: int) -> dict:
         "pojemnosc_kwantyle": _kw([o.pojemnosc for o in n.oddzialy]),
         "chetni_na_miejsce_kwantyle": _kw([wpisy[o.id] / o.pojemnosc for o in n.oddzialy]),
         "wpisy_na_miejsce": round(sum(wpisy.values()) / miejsca, 2),
-        "e8_srednia": dict(zip(("jezyk_obcy", "jezyk_polski", "matematyka"), e8.mean(0).round(1).tolist())),
-        "e8_mediana": dict(zip(("jezyk_obcy", "jezyk_polski", "matematyka"), np.median(e8, 0).tolist())),
+        "e8_srednia": dict(zip((p.value for p in przedmioty_e8), np.nanmean(e8, 0).round(1).tolist())),
+        "e8_mediana": dict(zip((p.value for p in przedmioty_e8), np.nanmedian(e8, 0).tolist())),
+        "tytuly_pierwszenstwa_wsrod_kandydatow": round(sum(any(
+            o.rodzaj in (RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA, RodzajZawodow.KONKURS_KURATORA) and o.zakres is Zakres.PRZEDMIOTOWY
+            and (o.rodzaj is RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA or o.tytul is Tytul.LAUREAT) for o in k.osiagniecia)
+            for k in n.kandydaci) / len(n.kandydaci), 4),
+        "zwolnieni_z_e8_wsrod_kandydatow": round(sum(bool(k.zwolnienia) for k in n.kandydaci) / len(n.kandydaci), 4),
         "wyroznienia_wsrod_kandydatow": round(sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci), 3),
     }
 
@@ -177,8 +183,9 @@ def raport(v: dict, g: dict, seedy: list[int]) -> str:
         w.append(f"| E8 {p}: mediana | kraj {cke[klucz]['mediana']} (Rzeszów: brak) | {_f(g['e8_mediana'][p])} |")
     w.append(f"| Świadectwa z wyróżnieniem | {_pct(v['wyroznienia_wsrod_zakwalifikowanych'])} zakwalifikowanych | "
              f"{_pct(g['wyroznienia_wsrod_kandydatow'])} kandydatów |")
-    w.append(f"| Olimpijczycy (laureaci/finaliści) | {_pct(v['olimpijczycy_wsrod_zakwalifikowanych'])} zakwalifikowanych | "
-             "— (olimpiady jeszcze nie generowane) |")
+    w.append(f"| Olimpijczycy / tytuły z pierwszeństwem (art. 132) | {_pct(v['olimpijczycy_wsrod_zakwalifikowanych'])} zakwalifikowanych | "
+             f"{_pct(g['tytuly_pierwszenstwa_wsrod_kandydatow'])} kandydatów |")
+    w.append(f"| Zwolnieni z E8 (dowolna podstawa) | — | {_pct(g['zwolnieni_z_e8_wsrod_kandydatow'])} kandydatów |")
     w.append(f"| Zapełnienie miejsc | {_pct(v['zapelnienie'])} | — (wymaga silnika przydziału) |\n")
 
     w.append("## Jak czytać i ograniczenia\n")

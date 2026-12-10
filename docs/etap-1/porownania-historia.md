@@ -135,3 +135,20 @@ Jak dobrano parametry (seedy 0–3, średnio 2,3 oddziału na szkołę; błąd =
 Sprawdzono też wspólny dla wszystkich kandydatów losowy składnik atrakcyjności oddziału: przy σ = 0,15 błąd spada nieznacznie (0,115), ale maksimum rośnie do ok. 36, a przy σ ≥ 0,3 do 39–70. Odrzucone (zbędny parametr). Sama liczba oddziałów na szkołę: 2 → 5,3 wpisu i mediana 5,9; 3 → 7,9 i 9,0, więc potrzebny był drugi parametr.
 
 Wniosek: wpisy na miejsce, popyt według typów szkół i wyróżnienia są zgodne z VULCAN. Mediana chętnych na miejsce pozostaje ok. 1 wyżej niż w VULCAN, a dolny ogon (10%) jest niższy. Realny rozkład jest szerszy w środku niż wynika z modelu. Uwaga: skoro rozkład ocen jest kalibrowany na wyróżnienia, ten wskaźnik nie jest już niezależnym sprawdzianem. Obserwacja: 67% pierwszych wyborów trafia do LO, które mają 47% miejsc. Część kandydatów nie dostanie się do pierwszego wyboru; sprawdzić po implementacji silnika (zapełnienie BS w VULCAN: 57%).
+
+### P9. Tytuły z pierwszeństwem i zwolnienia z E8 (v0.4, 10 seedów)
+
+Zmiany od v0.3: 2,1% kandydatów z tytułem dającym pierwszeństwo (90% laureaci konkursów kuratora, 10% olimpiady; E1-D32, E1-Z9); zwolnienie z art. 44zx dla tytułów z przedmiotów E8 (E1-D34).
+
+| Wskaźnik | VULCAN / rzeczywistość | v0.4 |
+| --- | --- | --- |
+| „Olimpijczycy” / tytuły z pierwszeństwem | 2,1% zakwalifikowanych | 2,1% kandydatów (z założenia, parametr) |
+| Zwolnieni z E8 | brak danych | 0,7% (0,5–0,9) kandydatów |
+| E8 średnie: polski / matematyka / angielski | 72,4 / 65,6 / 82,5 | 72,4 / 65,7 / 82,5 |
+| Wyróżnienia | 56,1% zakwalifikowanych | 53,3% kandydatów (bez zmian) |
+
+Punkt odniesienia z researchu (`agent-outputs/research/2026-12-10-laureaci-olimpiady-kuratorium.md`): Podkarpacie 2025/26 — 340 laureatów konkursów kuratora (źródło wtórne), przy ok. 20 tys. absolwentów SP (liczba niesprawdzona) ok. 1,7% — rząd wielkości zgodny z 2,1%, ale tego nie dowodzi. Semantyka pola `olympiansCount` w VULCAN nieznana.
+
+Wniosek: udział tytułów odpowiada VULCAN z konstrukcji (parametr). Średnie E8 liczone tylko z wyników pisanych (zwolnieni pominięci, jak u CKE — założenie) nie zmieniły się. Właściwy sprawdzian pierwszeństwa będzie możliwy po implementacji silnika i modułu reguł.
+
+Uzupełnienie P9 (po E1-D35, ocena celująca z art. 44j): wskaźniki bez zmian — wyróżnienia 53,3% (52,0–55,1), tytuły 2,1%. Posiadacze tytułów to kandydaci o najwyższej zdolności, więc ocena 6 z przedmiotu tytułu prawie nie zmienia udziału wyróżnień.

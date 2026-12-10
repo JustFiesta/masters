@@ -75,7 +75,7 @@ class PrzedmiotE8(Enum):
 class PodstawaZwolnienia(Enum):
     """Podstawa zwolnienia z egzaminu ósmoklasisty (ustawa o systemie oświaty).
 
-    Treść art. 44zw/44zx/44zz uso nie była jeszcze weryfikowana w tekście ustawy.
+    Zweryfikowane na t.j. Dz.U. 2025 poz. 881 (fact-check 2026-12-02, agent-outputs/fact-check/2026-12-02-zasady-rekrutacji-finalny.md).
     """
 
     CALY_EGZAMIN = "art_44zw"         # art. 44zw ust. 2 i 4 uso; punkty wg §8 ust. 1 rozp. 464

@@ -1,8 +1,8 @@
 # Generator syntetycznego naboru
 
-Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D31, założenia E1-Z7, E1-Z8 w [`../DECYZJE.md`](../DECYZJE.md).
+Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D35, założenia E1-Z7–Z9 w [`../DECYZJE.md`](../DECYZJE.md).
 
-Stan: **v0.3 (2026-12-10)**: generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły).
+Stan: **v0.4 (2026-12-10)**: generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły); tytuły dające pierwszeństwo (2,1%) i zwolnienia z E8.
 
 ## Uruchomienie
 
@@ -32,6 +32,8 @@ Opcje: `--seed-losowania`, `--kandydaci-na-miejsce`, `--max-szkol`. Pozostałe p
 | `waga_poziomu` | 1,0 | — | Kara za wybór szkoły odległej od własnego poziomu (kwadratowa). 0 = kandydat ignoruje swój poziom. |
 | `waga_profilu` | 1,0 | — | Znaczenie dopasowania profilu oddziału (ścisły / przyrodniczy / humanistyczny) do orientacji kandydata. 0 = profil bez znaczenia. |
 | `szum_preferencji` | 0,5 | — | Indywidualna losowość gustu. Duża wartość = preferencje prawie losowe. |
+| `udzial_tytulow_pierwszenstwa` | 0,021 | — | Odsetek kandydatów z tytułem dającym pierwszeństwo (art. 132 PO): laureat konkursu przedmiotowego kuratora albo laureat/finalista olimpiady (E1-D32). 0 = brak pierwszeństwa w naborze. |
+| `udzial_zwolnien_innych` | 0 | — | Odsetek zwolnionych z E8 z przyczyn losowych/zdrowotnych: połowa z całego egzaminu (art. 44zw), połowa z jednego przedmiotu (art. 44zz) (E1-D33). Do testów modułu reguł (§8). |
 | `udzial_szkol_z_kryteriami_praktyki` | 0,35 | — | Odsetek szkół dopisujących do listy ex-aequo kryteria spoza ustawy (suma % E8, ocena z matematyki). |
 
 Wartości kalibracyjne (pojemności, prestiż, rozkłady ocen itd.) nie są parametrami scenariusza — są w `src/nabor/generator/kalibracja.py`.
@@ -84,6 +86,8 @@ Każdy kandydat ma zdolność z ~ N(0, 1) i orientację o ~ N(0, I₃). Rozkład
 - **oceny 2–6 (E1-D28):** cecha ukryta (0,75·z + orientacja + szum) przesunięta o δ i pocięta progami kształtu 5/20/35/30/10%. δ ≈ 0,67 dobiera bisekcja na stałej próbie (20 000 kandydatów, seed kalibracji 20261210) tak, by **53% kandydatów miało świadectwo z wyróżnieniem** (średnia ≥ 4,75 i zachowanie ≥ bardzo dobre, §19). Wynik: oceny 2/3/4/5/6 ≈ 1/8/25/39/27%;
 - **zachowanie (E1-Z8):** 80% co najmniej bardzo dobre (1–6: 0,5/1,5/5/13/37/43%), waga zdolności 0,6;
 - **osiągnięcia:** szansa rośnie z z; zawody „inne” (wysokie miejsce) lub konkurs kuratora (finalista/laureat, zakres tematyczny);
+- **tytuły dające pierwszeństwo (E1-D32, E1-Z9):** dokładnie 2,1% kandydatów o najwyższym „talencie” (z + szum N(0; 0,5)). 90% z nich to laureaci wojewódzkich konkursów przedmiotowych kuratora, 10% to laureaci (40%) lub finaliści olimpiad ogólnopolskich. Dziedzinę losuje się z wagami × dopasowanie do orientacji kandydata; ok. 1/3 to przedmioty E8;
+- **zwolnienia z E8 (E1-D34, E1-D33):** tytuł z polskiego, matematyki lub języka obcego zawsze daje zwolnienie z tego przedmiotu z art. 44zx (brak wyniku; 100% dolicza moduł reguł). Inne zwolnienia (art. 44zw/44zz) to parametr, domyślnie 0. Ocena celująca z art. 44j uso (E1-D35): laureat konkursu przedmiotowego kuratora i laureat/finalista olimpiady ma 6 z przedmiotu tytułu (funkcja `daje_celujacy_44j`);
 - **wolontariat, kryteria remisowe:** niezależne losowania z małym prawdopodobieństwem.
 
 **Źródła E8:** skale centylowe i parametry CKE 2026 (kraj, arkusz standardowy, ok. 350–362 tys. uczniów; PDF-y i wyciąg `cke-e8-2026-centyle.json` w `data/zrodla/`) — źródło pierwotne. Średnie Rzeszowa (72,4 / 65,6 / 82,5) — wtórne (Mapa Wyników CIE przez portale). Kształt rozkładu dla Rzeszowa przyjęty jak krajowy (założenie). Definicja centyla („wynik taki sam lub niższy”) w dokumencie CKE nie jest podana — przyjęta.
@@ -136,7 +140,7 @@ JSON `nabor/v0` (`src/nabor/io_json.py`): `format`, `meta` (wersja generatora, p
 
 ## Testy
 
-`tests/test_generator.py` (12): walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
+`tests/test_generator.py` (17): ocena celująca z art. 44j tylko dla tytułów wymienionych w ustawie; udział tytułów = parametr, zwolnienie z art. 44zx dokładnie dla tytułów z przedmiotów E8, posiadacze tytułów mają wyższe wyniki E8, inne zwolnienia domyślnie wyłączone i po włączeniu przechodzą walidację; walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
 
 ## Do dodania (kolejne sesje)
 
@@ -147,7 +151,7 @@ JSON `nabor/v0` (`src/nabor/io_json.py`): `format`, `meta` (wersja generatora, p
 | 2a | ~~Rozkład ocen za niski~~ (v0.3: auto-kalibracja na 53% wyróżnień, E1-D28) | — |
 | 2b | ~~Osobny seed losowania remisów~~ (v0.3, E1-D31) | — |
 | 2c | Tryb „wierna kopia Rzeszowa 2026” jako domyślny; losowanie szkół jako opcja | E1-D29; po A5–A7 |
-| 3 | Olimpiady, laureaci i zwolnienia z E8 (art. 44zx) | pierwszeństwo laureatów |
+| 3 | ~~Olimpiady, laureaci i zwolnienia z E8~~ (v0.4, E1-D32–D34, E1-Z9). Ocena celująca z art. 44j — zrobione (E1-D35). Pozostaje: podział tytułów per przedmiot z PDF kuratorium (`podsumowanie-konkursow_2025_2026.pdf`) | pierwszeństwo laureatów |
 | 4 | Wersje wniosku i runda uzupełniająca | E1-D18 |
 | 5 | Strategia kandydata (wniosek dopasowany do szans, progi z lat poprzednich) | E1-D18; progi w trakcie naboru nieznane |
 | 6 | Heterogeniczność rankingów jako jawny parametr | E1-D12; bez niej DA, TTC i SD dają ten sam wynik |

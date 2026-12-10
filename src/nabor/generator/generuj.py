@@ -13,10 +13,11 @@ from statistics import NormalDist
 import numpy as np
 
 from nabor.generator import kalibracja as K
-from nabor.model.kandydat import Kandydat, Osiagniecie
+from nabor.model.kandydat import Kandydat, Osiagniecie, Zwolnienie
 from nabor.model.katalogi import (
     KryteriumRemisowe,
     Ocena,
+    PodstawaZwolnienia,
     Przedmiot,
     PrzedmiotE8,
     RodzajKryteriumExAequo,
@@ -31,7 +32,7 @@ from nabor.model.nabor import Nabor, ParametryNaboru
 from nabor.model.szkola import KRYTERIA_USTAWOWE, KryteriumExAequo, Oddzial, Szkola
 from nabor.model.wniosek import Wniosek
 
-WERSJA_GENERATORA = "0.3"
+WERSJA_GENERATORA = "0.4"
 NAZWA_TYPU = {
     TypSzkoly.LICEUM: "Liceum Ogólnokształcące",
     TypSzkoly.TECHNIKUM: "Technikum",
@@ -51,6 +52,8 @@ class ParametryScenariusza:
     max_oddzialow_we_wniosku: górny limit tej liczby (zachowanie generatora, nie limit prawny).
     waga_prestizu, waga_profilu, waga_poziomu, szum_preferencji: model preferencji (E1-D26).
     seed_losowania: ziarno losowania remisów w silniku (E1-O7, E1-D31); None = równe seed.
+    udzial_tytulow_pierwszenstwa: odsetek kandydatów z tytułem dającym pierwszeństwo (art. 132 PO, E1-D32).
+    udzial_zwolnien_innych: odsetek zwolnionych z E8 z przyczyn losowych/zdrowotnych (art. 44zw/44zz, E1-D33).
     """
 
     seed: int = 0
@@ -65,6 +68,8 @@ class ParametryScenariusza:
     waga_poziomu: float = 1.0
     szum_preferencji: float = 0.5
     udzial_szkol_z_kryteriami_praktyki: float = K.UDZIAL_SZKOL_Z_KRYTERIAMI_PRAKTYKI
+    udzial_tytulow_pierwszenstwa: float = K.UDZIAL_TYTULOW_PIERWSZENSTWA
+    udzial_zwolnien_innych: float = K.UDZIAL_ZWOLNIEN_INNYCH
 
     def jako_slownik(self) -> dict:
         d = asdict(self)
@@ -204,7 +209,76 @@ def _przesuniecie_ocen() -> float:
     return (lo + hi) / 2
 
 
-def _generuj_kandydatow(n: int, rng: np.random.Generator):
+E8_DLA_PRZEDMIOTU = {
+    Przedmiot.JEZYK_POLSKI: PrzedmiotE8.JEZYK_POLSKI,
+    Przedmiot.MATEMATYKA: PrzedmiotE8.MATEMATYKA,
+    Przedmiot.JEZYK_OBCY: PrzedmiotE8.JEZYK_OBCY,
+}
+
+
+def daje_celujacy_44j(o: Osiagniecie) -> bool:
+    """Art. 44j uso (E1-D35): najwyższą pozytywną ocenę z danych zajęć dostaje laureat konkursu
+    przedmiotowego o zasięgu wojewódzkim lub ponadwojewódzkim oraz laureat lub finalista ogólnopolskiej
+    olimpiady przedmiotowej. Nie obejmuje finalistów konkursów kuratora ani konkursów tematycznych."""
+    if o.dziedzina is None or o.zakres is not Zakres.PRZEDMIOTOWY:
+        return False
+    if o.rodzaj is RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA:
+        return o.szczebel is Szczebel.KRAJOWY and o.tytul in (Tytul.LAUREAT, Tytul.FINALISTA)
+    if o.rodzaj is RodzajZawodow.KONKURS_KURATORA:
+        return o.szczebel in (Szczebel.WOJEWODZKI, Szczebel.PONADWOJEWODZKI) and o.tytul is Tytul.LAUREAT
+    return False
+
+
+def _tytuly_pierwszenstwa(z, o, rng, udzial: float) -> dict[int, Osiagniecie]:
+    """Tytuły dające pierwszeństwo (art. 132 PO, E1-D32). Dostaje je dokładnie round(udział·n) kandydatów
+    o najwyższym talencie (zdolność z + szum), więc tytuł jest spójny z wynikami (E1-D13). Dziedzina:
+    waga bazowa × exp(2·dopasowanie orientacji kandydata do przedmiotu)."""
+    n = len(z)
+    ile = round(udzial * n)
+    if ile == 0:
+        return {}
+    talent = z + 0.5 * rng.normal(size=n)
+    wybrani = np.argsort(-talent, kind="stable")[:ile]
+    dziedziny = list(K.DZIEDZINY_TYTULOW)
+    kierunki = np.array([K.ORIENTACJA_PRZEDMIOTU[d] for d in dziedziny], dtype=float)
+    normy = np.linalg.norm(kierunki, axis=1, keepdims=True)
+    kierunki = np.divide(kierunki, normy, out=np.zeros_like(kierunki), where=normy > 0)
+    wagi_bazowe = np.array([K.DZIEDZINY_TYTULOW[d] for d in dziedziny])
+    o_norm = o / np.linalg.norm(o, axis=1, keepdims=True)
+    tytuly = {}
+    for nr, i in enumerate(wybrani):
+        w = wagi_bazowe * np.exp(2.0 * kierunki @ o_norm[i])
+        dziedzina = dziedziny[rng.choice(len(dziedziny), p=w / w.sum())]
+        if rng.random() < K.UDZIAL_OLIMPIAD_W_TYTULACH:
+            tytul = Osiagniecie(
+                zawody_id=f"olimpiada-{dziedzina.value}", rodzaj=RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA,
+                zakres=Zakres.PRZEDMIOTOWY, szczebel=Szczebel.KRAJOWY, dziedzina=dziedzina,
+                tytul=Tytul.LAUREAT if rng.random() < K.UDZIAL_LAUREATOW_W_OLIMPIADACH else Tytul.FINALISTA,
+            )
+        else:
+            tytul = Osiagniecie(
+                zawody_id=f"konkurs-przedmiotowy-{dziedzina.value}", rodzaj=RodzajZawodow.KONKURS_KURATORA,
+                zakres=Zakres.PRZEDMIOTOWY, szczebel=Szczebel.WOJEWODZKI, dziedzina=dziedzina, tytul=Tytul.LAUREAT,
+            )
+        tytuly[int(i)] = tytul
+    return tytuly
+
+
+def _zwolnienia_inne(n: int, rng, udzial: float, wykluczeni: set[int]) -> dict[int, tuple[Zwolnienie, ...]]:
+    """Zwolnienia z E8 z przyczyn losowych/zdrowotnych (E1-D33): połowa z całego egzaminu (art. 44zw),
+    połowa z jednego przedmiotu (art. 44zz). Kandydaci z tytułem są pomijani."""
+    wynik = {}
+    for i in np.flatnonzero(rng.random(n) < udzial):
+        if int(i) in wykluczeni:
+            continue
+        if rng.random() < 0.5:
+            wynik[int(i)] = (Zwolnienie(PodstawaZwolnienia.CALY_EGZAMIN),)
+        else:
+            wynik[int(i)] = (Zwolnienie(PodstawaZwolnienia.PRZEDMIOT, list(PrzedmiotE8)[rng.integers(3)]),)
+    return wynik
+
+
+def _generuj_kandydatow(n: int, rng: np.random.Generator, p: "ParametryScenariusza"):
     """Spójni kandydaci (E1-D13): zdolność z i orientacja o (ścisła, przyrodnicza, humanistyczna)."""
     z = rng.normal(size=n)
     o = rng.normal(size=(n, 3))
@@ -226,6 +300,9 @@ def _generuj_kandydatow(n: int, rng: np.random.Generator):
 
     logit = np.log(K.P_OSIAGNIECIE_SREDNIO / (1 - K.P_OSIAGNIECIE_SREDNIO))
     p_osiagniecia = 1 / (1 + np.exp(-(logit + 1.0 * z)))
+
+    tytuly = _tytuly_pierwszenstwa(z, o, rng, p.udzial_tytulow_pierwszenstwa)
+    zwolnienia_inne = _zwolnienia_inne(n, rng, p.udzial_zwolnien_innych, wykluczeni=set(tytuly))
 
     kandydaci = []
     for i in range(n):
@@ -250,14 +327,25 @@ def _generuj_kandydatow(n: int, rng: np.random.Generator):
         kryteria = frozenset(
             KryteriumRemisowe(nazwa) for nazwa, pr in K.P_KRYTERIA_REMISOWE.items() if rng.random() < pr
         )
+        zwolnienia: tuple[Zwolnienie, ...] = ()
+        if i in tytuly:
+            tytul = tytuly[i]
+            osiagniecia += (tytul,)
+            przedmiot_e8 = E8_DLA_PRZEDMIOTU.get(tytul.dziedzina)
+            if przedmiot_e8 is not None:  # art. 44zx ust. 1: zwolnienie z mocy prawa (E1-D34)
+                zwolnienia = (Zwolnienie(PodstawaZwolnienia.TYTUL_LAUREATA_FINALISTY, przedmiot_e8),)
+        zwolnienia += zwolnienia_inne.get(i, ())
+        celujace = {o.dziedzina for o in osiagniecia if daje_celujacy_44j(o)}
+        zwolnione_e8 = {pe for zw in zwolnienia for pe in ((zw.przedmiot,) if zw.przedmiot else PrzedmiotE8)}
         kandydaci.append(Kandydat(
             id=f"k{i + 1:05d}",
             imie=K.IMIONA[rng.integers(len(K.IMIONA))],
             nazwisko=K.NAZWISKA[rng.integers(len(K.NAZWISKA))],
-            wyniki_e8={p: int(v[i]) for p, v in e8.items()},
-            oceny={p: Ocena(int(v[i])) for p, v in oceny.items()},
+            wyniki_e8={p: int(v[i]) for p, v in e8.items() if p not in zwolnione_e8},
+            oceny={p: Ocena(6 if p in celujace else int(v[i])) for p, v in oceny.items()},
             zachowanie=Zachowanie(int(zachowanie[i])),
             osiagniecia=osiagniecia,
+            zwolnienia=zwolnienia,
             wolontariat=bool(rng.random() < K.P_WOLONTARIAT),
             kryteria_remisowe=kryteria,
         ))
@@ -322,7 +410,7 @@ def generuj(p: ParametryScenariusza | None = None) -> Nabor:
     ukryte = _Ukryte()
     szkoly, oddzialy = _generuj_szkoly(p, rng, ukryte)
     liczba_kandydatow = round(p.kandydaci_na_miejsce * sum(od.pojemnosc for od in oddzialy))
-    kandydaci, z, o = _generuj_kandydatow(liczba_kandydatow, rng)
+    kandydaci, z, o = _generuj_kandydatow(liczba_kandydatow, rng, p)
     wnioski = _generuj_wnioski(p, rng, kandydaci, z, o, oddzialy, ukryte)
     return Nabor(
         szkoly=tuple(szkoly),

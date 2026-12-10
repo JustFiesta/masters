@@ -16,10 +16,11 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 ## Stan na koniec sesji 2026-12-10
 
 - **Modele** (`src/nabor/model/`): kandydat, szkoła/oddział, wniosek, kontener `Nabor`; walidacja 21 reguł (`walidacja.md`).
+- **Generator v0.4** — A5: tytuły z pierwszeństwem (2,1%, 90% kuratorium / 10% olimpiady) i zwolnienia z E8 z art. 44zx (E1-D32–D34, E1-Z9); ocena celująca z art. 44j (E1-D35); P9.
 - **Generator v0.3** (`src/nabor/generator/`, opis `docs/etap-1/generator.md`): szkoły kalibrowane na VULCAN Rzeszów 2026 (E1-D24), E8 z centyli CKE (E1-D27), **oceny kalibrowane automatycznie na 53% wyróżnień** (E1-D28, E1-Z8), **losowa liczba oddziałów na szkołę we wniosku (śr. 2,3) i `waga_prestizu` 1,2** — wpisy na miejsce i popyt LO/T/BS zgodne z VULCAN (E1-D30), **osobny `seed_losowania`** (E1-D31).
-- **Porównania**: P1–P8 w `docs/etap-1/porownania-historia.md`; P8 = v0.3. Pozostała rozbieżność: mediana chętnych na miejsce 5,8 vs 4,8 (kształt rozkładu).
-- **Testy**: 62, wszystkie przechodzą.
-- **Decyzje sesji**: E1-D28–D31, E1-Z8 w `DECYZJE.md`. Kolejność prac nad generatorem: A5–A7, na końcu A2 (E1-D29).
+- **Porównania**: P1–P9 w `docs/etap-1/porownania-historia.md`; P8 = v0.3, P9 = v0.4. Pozostała rozbieżność: mediana chętnych na miejsce 5,8 vs 4,8 (kształt rozkładu).
+- **Testy**: 67, wszystkie przechodzą.
+- **Decyzje sesji**: E1-D28–D35, E1-Z8, E1-Z9 w `DECYZJE.md`. Kolejność prac nad generatorem: A5–A7, na końcu A2 (E1-D29).
 - **Git**: zmiany tej sesji niezacommitowane (kod generatora, testy, docs, `CLAUDE.md`, `data/porownania/generator-v0.3.json`).
 
 ## Do zrobienia
@@ -29,7 +30,8 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 1. ~~Rozkład ocen za niski~~ — zrobione (v0.3, E1-D28).
 2. ~~Mniej wpisów na miejsce niż w VULCAN~~ — zrobione (v0.3, E1-D30). Otwarte: mediana chętnych na miejsce za wysoka (kształt rozkładu popularności).
 3. ~~Rozdzielić seed generatora od `seed_losowania`~~ — zrobione (v0.3, E1-D31).
-4. **Następne:** olimpiady, laureaci, zwolnienia z E8 (art. 44zx) — VULCAN: 2,1% olimpijczyków wśród zakwalifikowanych.
+4. ~~Olimpiady, laureaci, zwolnienia z E8~~ — zrobione (v0.4). Art. 44j uso zweryfikowany i wdrożony (E1-D35). Otwarte: podział tytułów per przedmiot z PDF kuratorium `podsumowanie-konkursow_2025_2026.pdf` (narzędzia nie odczytały — ręcznie).
+   **Następne: A6.**
 5. Wersje wniosku i runda uzupełniająca (E1-D18); strategia kandydata (progi z lat poprzednich).
 6. Heterogeniczność rankingów jako jawny parametr (E1-D12).
 7. Na końcu: tryb „wierna kopia Rzeszowa 2026” (25 szkół / 111 oddziałów z VULCAN) jako **domyślny**; obecne losowanie szkół jako opcja (E1-D29).

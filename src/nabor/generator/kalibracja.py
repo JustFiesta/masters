@@ -112,6 +112,25 @@ ROZKLAD_ZACHOWANIA = {1: 0.005, 2: 0.015, 3: 0.05, 4: 0.13, 5: 0.37, 6: 0.43}
 # Waga zdolności z w cesze ukrytej zachowania (wcześniej 0,4; podniesiona, E1-Z8).
 WAGA_Z_ZACHOWANIA = 0.6
 
+# Tytuły dające pierwszeństwo (art. 132 PO, E1-D32): laureat/finalista olimpiady ogólnopolskiej albo
+# laureat konkursu przedmiotowego kuratora. Udział łącznie: VULCAN Rzeszów 2026, „olimpijczycy” = 2,1%
+# zakwalifikowanych (założenie: pole obejmuje oba rodzaje tytułów).
+UDZIAL_TYTULOW_PIERWSZENSTWA = 0.021
+# Podział (E1-Z9, szacunek z agent-outputs/research/2026-12-10-laureaci-olimpiady-kuratorium.md):
+# konkursy kuratora ok. 90–95% tytułów (Podkarpacie 2025/26: 340 laureatów), olimpiady 5–10%.
+UDZIAL_OLIMPIAD_W_TYTULACH = 0.10           # reszta: laureaci konkursów przedmiotowych kuratora
+UDZIAL_LAUREATOW_W_OLIMPIADACH = 0.4        # reszta: finaliści (założenie, brak danych)
+# Dziedziny tytułów (waga bazowa; wybór dodatkowo zależy od orientacji kandydata). Udział dziedzin E8
+# (polski, matematyka, język obcy) wychodzi ok. 1/3 — zgodnie z szacunkiem 25–40% z researchu.
+DZIEDZINY_TYTULOW = {
+    Przedmiot.JEZYK_POLSKI: 1.0, Przedmiot.MATEMATYKA: 1.0, Przedmiot.JEZYK_OBCY: 1.0,
+    Przedmiot.HISTORIA: 1.0, Przedmiot.GEOGRAFIA: 1.0, Przedmiot.BIOLOGIA: 1.0,
+    Przedmiot.CHEMIA: 1.0, Przedmiot.FIZYKA: 1.0, Przedmiot.INFORMATYKA: 0.5, Przedmiot.WOS: 0.5,
+}
+# Zwolnienia z E8 z innych przyczyn (E1-D33): domyślnie brak; połowa z całego egzaminu (art. 44zw),
+# połowa z jednego przedmiotu (art. 44zz).
+UDZIAL_ZWOLNIEN_INNYCH = 0.0
+
 # Osiągnięcia, wolontariat, kryteria remisowe — placeholder.
 P_OSIAGNIECIE_SREDNIO = 0.15
 P_WOLONTARIAT = 0.30
