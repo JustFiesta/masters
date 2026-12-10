@@ -9,7 +9,7 @@ from nabor.io_json import nabor_do_slownika, nabor_ze_slownika, wczytaj, zapisz
 from nabor.model.katalogi import TypSzkoly
 from nabor.model.walidacja import waliduj
 
-MALY = ParametryScenariusza(seed=7, liczba_szkol={TypSzkoly.LICEUM: 3, TypSzkoly.TECHNIKUM: 3, TypSzkoly.BRANZOWA_I_STOPNIA: 1})
+MALY = ParametryScenariusza(seed=7, szkoly="losowe", liczba_szkol={TypSzkoly.LICEUM: 3, TypSzkoly.TECHNIKUM: 3, TypSzkoly.BRANZOWA_I_STOPNIA: 1})
 
 
 @pytest.fixture(scope="module")
@@ -30,7 +30,7 @@ def test_ten_sam_seed_daje_ten_sam_nabor(nabor):
 
 
 def test_inny_seed_daje_inny_nabor(nabor):
-    assert generuj(ParametryScenariusza(seed=8, liczba_szkol=MALY.liczba_szkol)) != nabor
+    assert generuj(ParametryScenariusza(seed=8, szkoly="losowe", liczba_szkol=MALY.liczba_szkol)) != nabor
 
 
 def test_liczba_kandydatow_wynika_z_miejsc(nabor):
@@ -105,7 +105,7 @@ def test_transformacja_kwantylowa_odtwarza_parametry_krajowe_cke():
 
 def test_seed_losowania_domyslnie_rowny_seedowi_i_niezalezny_od_naboru():
     domyslny = generuj(MALY)
-    inny = generuj(ParametryScenariusza(seed=MALY.seed, seed_losowania=99, liczba_szkol=MALY.liczba_szkol))
+    inny = generuj(ParametryScenariusza(seed=MALY.seed, seed_losowania=99, szkoly="losowe", liczba_szkol=MALY.liczba_szkol))
     assert domyslny.parametry.seed_losowania == MALY.seed
     assert inny.parametry.seed_losowania == 99
     assert (inny.szkoly, inny.oddzialy, inny.kandydaci, inny.wnioski) == (
@@ -133,7 +133,7 @@ def _ma_tytul_pierwszenstwa(k) -> bool:
 
 
 def test_udzial_tytulow_pierwszenstwa_rowny_parametrowi():
-    n = generuj(ParametryScenariusza(seed=3, udzial_tytulow_pierwszenstwa=0.05, liczba_szkol=MALY.liczba_szkol))
+    n = generuj(ParametryScenariusza(seed=3, udzial_tytulow_pierwszenstwa=0.05, szkoly="losowe", liczba_szkol=MALY.liczba_szkol))
     assert sum(map(_ma_tytul_pierwszenstwa, n.kandydaci)) == round(0.05 * len(n.kandydaci))
 
 
@@ -142,7 +142,7 @@ def test_zwolnienie_44zx_dokladnie_dla_tytulow_z_przedmiotow_e8():
     from nabor.generator.generuj import E8_DLA_PRZEDMIOTU
     from nabor.model.katalogi import PodstawaZwolnienia
 
-    n = generuj(ParametryScenariusza(seed=4, udzial_tytulow_pierwszenstwa=0.2, liczba_szkol=MALY.liczba_szkol))
+    n = generuj(ParametryScenariusza(seed=4, udzial_tytulow_pierwszenstwa=0.2, szkoly="losowe", liczba_szkol=MALY.liczba_szkol))
     assert waliduj(n) == []
     for k in n.kandydaci:
         oczekiwane = {E8_DLA_PRZEDMIOTU[o.dziedzina] for o in k.osiagniecia
@@ -168,7 +168,7 @@ def test_inne_zwolnienia_domyslnie_brak_a_wlaczone_przechodza_walidacje():
 
     inne = {PodstawaZwolnienia.CALY_EGZAMIN, PodstawaZwolnienia.PRZEDMIOT}
     assert not any(z.podstawa in inne for k in generuj().kandydaci for z in k.zwolnienia)
-    n = generuj(ParametryScenariusza(seed=6, udzial_zwolnien_innych=0.05, liczba_szkol=MALY.liczba_szkol))
+    n = generuj(ParametryScenariusza(seed=6, udzial_zwolnien_innych=0.05, szkoly="losowe", liczba_szkol=MALY.liczba_szkol))
     assert waliduj(n) == []
     assert any(z.podstawa is PodstawaZwolnienia.CALY_EGZAMIN for k in n.kandydaci for z in k.zwolnienia)
     assert any(not k.wyniki_e8 for k in n.kandydaci)
@@ -180,7 +180,7 @@ def test_ocena_celujaca_44j_tylko_dla_tytulow_z_ustawy():
     from nabor.model.kandydat import Osiagniecie
     from nabor.model.katalogi import Przedmiot, RodzajZawodow, Szczebel, Tytul, Zakres
 
-    n = generuj(ParametryScenariusza(seed=4, udzial_tytulow_pierwszenstwa=0.2, liczba_szkol=MALY.liczba_szkol))
+    n = generuj(ParametryScenariusza(seed=4, udzial_tytulow_pierwszenstwa=0.2, szkoly="losowe", liczba_szkol=MALY.liczba_szkol))
     objete = [(k, o) for k in n.kandydaci for o in k.osiagniecia if daje_celujacy_44j(o)]
     assert objete
     assert all(int(k.oceny[o.dziedzina]) == 6 for k, o in objete)
@@ -209,3 +209,61 @@ def test_waga_zdolnosci_w_ocenach_steruje_zroznicowaniem_rankingow():
     assert 0.5 < slaba["spearman_min"] <= 1.0
     udzial = sum(map(_ma_wyroznienie, n_slaba.kandydaci)) / len(n_slaba.kandydaci)
     assert abs(udzial - K.UDZIAL_WYROZNIEN_DOCELOWY) < 0.03
+
+
+def test_tryb_rzeszow2026_to_wierna_kopia_vulcan():
+    """E1-D40: domyślnie 25 szkół, 111 oddziałów, 3972 miejsca z VULCAN 2026, prawdziwe nazwy; szkoły niezależne od seeda."""
+    a, b = generuj(ParametryScenariusza(seed=1)), generuj(ParametryScenariusza(seed=2))
+    assert (len(a.szkoly), len(a.oddzialy), sum(o.pojemnosc for o in a.oddzialy)) == (25, 111, 3972)
+    assert a.szkoly == b.szkoly and a.oddzialy == b.oddzialy
+    assert "I Liceum Ogólnokształcące" in {s.nazwa for s in a.szkoly}
+    assert waliduj(a) == []
+
+
+def test_tryb_rzeszow2026_kryteria_ex_aequo_z_portalu():
+    """E1-D40, E1-Z11: II LO — suma % E8, potem osiągnięcia; III LO — tylko ustawowe; I LO — osiągnięcia tylko w 1A."""
+    from nabor.model.katalogi import RodzajKryteriumExAequo as R
+    from nabor.model.szkola import KRYTERIA_USTAWOWE
+
+    n = generuj()
+    szkola = {s.id: s.nazwa for s in n.szkoly}
+    def dodatkowe(nazwa):
+        return {o.id: tuple(k.rodzaj for k in o.kryteria_ex_aequo[len(KRYTERIA_USTAWOWE):]) for o in n.oddzialy if szkola[o.szkola_id] == nazwa}
+    assert set(dodatkowe("II Liceum Ogólnokształcące").values()) == {(R.SUMA_PROCENT_E8, R.PUNKTY_OSIAGNIECIA)}
+    assert set(dodatkowe("III Liceum Ogólnokształcące").values()) == {()}
+    pierwsze = dodatkowe("I Liceum Ogólnokształcące")
+    assert [oid for oid, k in pierwsze.items() if k] == [next(oid for oid in pierwsze if oid.endswith("-1A"))]
+
+
+def test_liczba_szkol_wymaga_trybu_losowego():
+    with pytest.raises(ValueError):
+        ParametryScenariusza(liczba_szkol={TypSzkoly.LICEUM: 2})
+    with pytest.raises(ValueError):
+        ParametryScenariusza(szkoly="warszawa")
+
+
+def test_premie_popularnosci_plik_zgodny_z_domyslnymi_parametrami():
+    """E1-D41: plik premii policzono dla bieżących parametrów domyślnych (inaczej trzeba przeliczyć skryptem)."""
+    import warnings
+
+    from nabor.generator.generuj import wczytaj_premie
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        premie = wczytaj_premie(ParametryScenariusza())
+    assert set(premie) == {o.id for o in generuj().oddzialy}
+
+
+def test_premie_popularnosci_zmieniaja_tylko_wnioski():
+    """Premia zmienia popularność oddziałów, nie kandydatów ani szkół; w trybie losowym nie działa."""
+    z, bez = generuj(ParametryScenariusza(seed=1)), generuj(ParametryScenariusza(seed=1, premia_popularnosci=False))
+    assert (z.szkoly, z.oddzialy, z.kandydaci) == (bez.szkoly, bez.oddzialy, bez.kandydaci)
+    assert z.wnioski != bez.wnioski
+
+
+def test_premie_popularnosci_odtwarzaja_vulcan_oddzial_po_oddziale():
+    from nabor.generator.porownanie import _chetni_per_oddzial_vs_vulcan
+
+    n = generuj(ParametryScenariusza(seed=9))
+    wpisy = Counter(o for w in n.wnioski for o in w.oddzialy)
+    assert _chetni_per_oddzial_vs_vulcan(n, wpisy)["spearman"] > 0.9

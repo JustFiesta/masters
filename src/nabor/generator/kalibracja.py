@@ -83,6 +83,16 @@ UDZIAL_WYROZNIEN_DOCELOWY = 0.53
 # Waga zdolności z w cesze ukrytej ocen (domyślna wartość parametru scenariusza, E1-D39).
 WAGA_ZDOLNOSCI_W_OCENACH = 0.75
 
+# Premia za popularność oddziału (E1-D41): plik z wartościami α dla trybu wiernej kopii; przeliczanie:
+# uv run python -m nabor.generator.kalibruj_popularnosc
+PLIK_PREMII_POPULARNOSCI = Path(__file__).resolve().parents[3] / "data" / "kalibracja" / "atrakcyjnosc-oddzialow-2026.json"
+# Parametry scenariusza, które nie wpływają na wybór oddziałów (pomijane przy sprawdzaniu zgodności pliku):
+# ziarna, sam przełącznik, cechy kandydatów niewchodzące do preferencji, opcje trybu losowego.
+PARAMETRY_BEZ_WPLYWU_NA_PREMIE = (
+    "seed", "seed_losowania", "premia_popularnosci", "waga_zdolnosci_w_ocenach", "udzial_tytulow_pierwszenstwa",
+    "udzial_zwolnien_innych", "udzial_szkol_z_kryteriami_praktyki", "liczba_szkol",
+)
+
 # Stała próba do kalibracji δ (niezależna od seeda scenariusza — δ jest częścią modelu, nie losowania).
 SEED_KALIBRACJI = 20261210
 PROBA_KALIBRACJI = 20_000

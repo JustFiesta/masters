@@ -188,3 +188,39 @@ Miernik `porownanie.zroznicowanie_rankingow` (E1-D39; te same przybliżone punkt
 Raport domyślny (10 seedów): 21,5 zestawu, Spearman 0,991 / 0,997, czołówka 94,3% / 96,8%.
 
 Wniosek: pokrętło działa w przewidywalnym kierunku i nie psuje kalibracji wyróżnień, ale zakres w granicach prawa jest wąski — rankingi zawsze bardzo podobne (por. hipoteza P10). Danych rzeczywistych o zróżnicowaniu rankingów brak; domyślna wartość 0,75 pozostaje założeniem.
+
+### P12. Wierna kopia Rzeszowa 2026 (v0.6, 10 seedów)
+
+Zmiany od v0.5: domyślnie 25 szkół / 111 oddziałów VULCAN 2026 1:1 (E1-D40): pojemności, profile, przedmioty punktowane, kryteria ex-aequo z portalu (E1-Z11), prestiż = średnia szkoły bez szumu. Losowani tylko kandydaci (3575) i wnioski. Parametry preferencji bez zmian (kalibrowane w trybie losowym, P8).
+
+| Wskaźnik | VULCAN 2026 | v0.6 |
+| --- | --- | --- |
+| Szkoły / oddziały / miejsca | 25 / 111 / 3972 | 25 / 111 / 3972 (z konstrukcji) |
+| Wpisy na miejsce | 6,07 | 6,07 (6,00–6,17) |
+| Chętni na miejsce LO / T / BS | 8,86 / 3,9 / 1,63 | 8,78 / 4,03 / 1,15 |
+| Chętni na miejsce w oddziale: kwantyle 0/10/25/50/75/90/100% | 1,07 / 2,24 / 3,15 / 4,76 / 8,8 / 11,09 / 22,59 | 0,37 / 1,84 / 3,17 / 5,81 / 9,44 / 12,5 / 40,23 |
+| **Oddział po oddziale: korelacja chętnych na miejsce** | — | Spearman 0,72 (0,71–0,73), Pearson 0,47 |
+| Wyróżnienia | 56,1% zakwalifikowanych | 53,2% kandydatów |
+| Zróżnicowanie rankingów (Spearman min / mediana) | — | 0,990 / 0,997 |
+
+Nowy wskaźnik (możliwy tylko w wiernej kopii): korelacja popularności każdego oddziału z VULCAN. Spearman 0,72 — model preferencji (prestiż szkoły, poziom, profil, szum) odtwarza porządek popularności oddziałów umiarkowanie dobrze; Pearson 0,47 zaniżają skrajne wartości (maksimum 40 chętnych na miejsce w małym oddziale wobec 22,6 w VULCAN).
+
+Wniosek: tryb wiernej kopii zachowuje kalibrację zbiorczą (wpisy na miejsce, popyt LO / T); szkoły branżowe nieco zbyt mało popularne (1,15 vs 1,63), a pojedyncze małe oddziały zbyt oblegane. Możliwe usprawnienia (do decyzji): prestiż per oddział (autor wybrał per szkołę, E1-D40), kalibracja preferencji bezpośrednio na popularności oddziałów.
+
+### P13. Premia za popularność oddziałów (v0.7, 10 seedów)
+
+Zmiana od v0.6: stała α per oddział dodawana do użyteczności, dopasowana iteracyjnie do chętnych na miejsce w VULCAN 2026 (E1-D41; `data/kalibracja/atrakcyjnosc-oddzialow-2026.json`). Wcześniej sprawdzone warianty (seedy 0–2, skrypt jednorazowy): prestiż per oddział — Spearman 0,74; + wielkość grupy w decyzji (waga 0,5) — 0,80 (max 15,1, ale BS 0,99); premia α — 0,95 (w wersji próbnej).
+
+| Wskaźnik | VULCAN 2026 | v0.6 | v0.7 |
+| --- | --- | --- | --- |
+| Chętni na miejsce: kwantyle 0/10/25/50/75/90/100% | 1,07 / 2,24 / 3,15 / 4,76 / 8,8 / 11,09 / 22,59 | 0,37 / 1,84 / 3,17 / 5,81 / 9,44 / 12,5 / 40,23 | 1,02 / 2,24 / 3,04 / 4,79 / 8,76 / 11,09 / 22,56 |
+| Popularność oddział po oddziale: Spearman / Pearson | — | 0,72 / 0,47 | 0,98 / 0,99 |
+| Chętni na miejsce LO / T / BS | 8,86 / 3,9 / 1,63 | 8,78 / 4,03 / 1,15 | 8,95 / 3,84 / 1,71 |
+| Wpisy na miejsce | 6,07 | 6,07 | 6,09 |
+| Wyróżnienia | 56,1% zakwal. | 53,2% | 53,2% |
+
+Kalibracja (skrypt): ocena na seedach testowych 3–5 — Spearman 0,985, Pearson 0,992. α: od −0,96 do +1,47, średnio |α| 0,28.
+
+Przy okazji (rozkład pojemności, `model-szkoly.md`): „oddział” VULCAN to grupa rekrutacyjna — 9–102 miejsc (mediana 34; 29 grup po 9–20 to części klas wielozawodowych, 20 grup po 51–102 to kilka klas). Maksimum 40 chętnych na miejsce w v0.6 brało się z małych grup, które w modelu bez premii przyciągały tylu chętnych co pełne klasy.
+
+Wniosek: popularność oddziałów w trybie wiernej kopii odpowiada VULCAN (z konstrukcji, przez dopasowanie). Niezależnym sprawdzianem modelu pozostają: kto wybiera które oddziały (poziom, profil) — do porównania z progami i średnimi przyjętych po implementacji silnika.

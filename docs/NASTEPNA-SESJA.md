@@ -16,12 +16,14 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 ## Stan na koniec sesji 2026-12-10
 
 - **Modele** (`src/nabor/model/`): kandydat, szkoła/oddział, wniosek, kontener `Nabor`; walidacja 22 reguł (`walidacja.md`, w tym art. 44j: `K_44J_BRAK_CELUJACEJ`).
+- **Generator v0.7** — premia za popularność oddziałów (E1-D41): popularność oddział po oddziale vs VULCAN Spearman 0,98 (P13); po zmianie parametrów preferencji przeliczyć `uv run python -m nabor.generator.kalibruj_popularnosc`.
+- **Generator v0.6** — domyślnie wierna kopia Rzeszowa 2026 (25 szkół / 111 oddziałów VULCAN, prawdziwe nazwy, kryteria ex-aequo z portalu; E1-D40, E1-Z11), tryb `losowe` jako opcja; P12: popularność oddziałów vs VULCAN Spearman 0,72.
 - **Generator v0.5** — oddziały z rzeczywistych zestawów VULCAN 2026, pozycje punktowane „max” (E1-D38), JSON `nabor/v1`; pomiar P10: rankingi oddziałów prawie wspólne (Spearman ≥ 0,99) — hipoteza do promotora.
 - **Generator v0.4** — A5: tytuły z pierwszeństwem (2,1%, 90% kuratorium / 10% olimpiady) i zwolnienia z E8 z art. 44zx (E1-D32–D34, E1-Z9); ocena celująca z art. 44j (E1-D35); P9.
 - **Generator v0.3** (`src/nabor/generator/`, opis `docs/etap-1/generator.md`): szkoły kalibrowane na VULCAN Rzeszów 2026 (E1-D24), E8 z centyli CKE (E1-D27), **oceny kalibrowane automatycznie na 53% wyróżnień** (E1-D28, E1-Z8), **losowa liczba oddziałów na szkołę we wniosku (śr. 2,3) i `waga_prestizu` 1,2** — wpisy na miejsce i popyt LO/T/BS zgodne z VULCAN (E1-D30), **osobny `seed_losowania`** (E1-D31).
 - **Porównania**: P1–P9 w `docs/etap-1/porownania-historia.md`; P8 = v0.3, P9 = v0.4. Pozostała rozbieżność: mediana chętnych na miejsce 5,8 vs 4,8 (kształt rozkładu).
-- **Testy**: 79, wszystkie przechodzą.
-- **Decyzje sesji**: E1-D28–D39, E1-Z8–Z10 w `DECYZJE.md`. Kolejność prac nad generatorem: A2 (następne); A6 po silniku (E1-D29, E1-D37).
+- **Testy**: 85, wszystkie przechodzą.
+- **Decyzje sesji**: E1-D28–D41, E1-Z8–Z11 w `DECYZJE.md`. Generator: A1–A5, A7, A2 zrobione; A6 po silniku (E1-D29, E1-D37).
 - **Git**: zmiany tej sesji niezacommitowane (kod generatora, testy, docs, `CLAUDE.md`, `data/porownania/generator-v0.3.json`).
 
 ## Do zrobienia
@@ -33,10 +35,11 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 3. ~~Rozdzielić seed generatora od `seed_losowania`~~ — zrobione (v0.3, E1-D31).
 4. ~~Olimpiady, laureaci, zwolnienia z E8~~ — zrobione (v0.4). Art. 44j uso zweryfikowany i wdrożony (E1-D35). Otwarte: podział tytułów per przedmiot z PDF kuratorium `podsumowanie-konkursow_2025_2026.pdf` (narzędzia nie odczytały — ręcznie).
    A7 — zrobione (E1-D38, E1-D39): pozycje „max”, rzeczywiste zestawy VULCAN, parametr `waga_zdolnosci_w_ocenach`, miernik zróżnicowania rankingów (P10, P11).
-   **Następne: A2** (wierna kopia Rzeszowa 2026 jako tryb domyślny, E1-D29).
+   A2 — zrobione (v0.6, E1-D40).
+   **Generator: zadania A zakończone poza A6 (po silniku). Następne: część B** (architektura, kontrakt danych, moduł reguł).
 5. **Po silniku i module reguł (E1-D37):** wersje wniosku (wersja 2 po wynikach E8 na podstawie progów VULCAN 2024–2025) i runda uzupełniająca (tylko nieprzyjęci, E1-D36).
 6. ~~Heterogeniczność rankingów jako jawny parametr~~ — zrobione (E1-D39).
-7. Na końcu: tryb „wierna kopia Rzeszowa 2026” (25 szkół / 111 oddziałów z VULCAN) jako **domyślny**; obecne losowanie szkół jako opcja (E1-D29).
+7. ~~Tryb „wierna kopia Rzeszowa 2026” jako domyślny~~ — zrobione (v0.6, E1-D40). Otwarte: kryteria ex-aequo VIII LO / T8 / T9 per oddział (E1-Z11). Popularność oddziałów — rozwiązane premią (E1-D41, P13).
 
 ### B. Następny etap wg uzgodnionej kolejności (krok 3)
 

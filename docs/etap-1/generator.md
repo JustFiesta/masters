@@ -1,8 +1,8 @@
 # Generator syntetycznego naboru
 
-Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D39, założenia E1-Z7–Z10 w [`../DECYZJE.md`](../DECYZJE.md).
+Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D41, założenia E1-Z7–Z11 w [`../DECYZJE.md`](../DECYZJE.md).
 
-Stan: **v0.5 (2026-12-10)**: oddziały (profil, przedmioty punktowane z regułą „max”) losowane z rzeczywistych oddziałów VULCAN 2026; generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły); tytuły dające pierwszeństwo (2,1%) i zwolnienia z E8.
+Stan: **v0.7 (2026-12-10)**: premia za popularność oddziałów dopasowana do VULCAN (E1-D41); v0.6: domyślnie wierna kopia Rzeszowa 2026 (25 szkół / 111 oddziałów VULCAN, E1-D40), tryb losowy jako opcja; od v0.5 oddziały (profil, przedmioty punktowane z regułą „max”) losowane z rzeczywistych oddziałów VULCAN 2026; generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły); tytuły dające pierwszeństwo (2,1%) i zwolnienia z E8.
 
 ## Uruchomienie
 
@@ -11,13 +11,15 @@ uv run python -m nabor.generator --seed 1                            # podsumowa
 uv run python -m nabor.generator --seed 1 --wyjscie wyniki/nabor-seed1.json
 ```
 
+**Premie za popularność (E1-D41):** `uv run python -m nabor.generator.kalibruj_popularnosc` — przelicza `data/kalibracja/atrakcyjnosc-oddzialow-2026.json` (po zmianie parametrów preferencji).
+
 **Porównanie z rzeczywistością:** `uv run python -m nabor.generator.porownanie [--seedy N]` — zapisuje raport `porownanie-generator-rzeczywistosc.md` (ten folder) i liczby `data/porownania/generator-v<wersja>.json`. Historia wszystkich porównań i wniosków: [`porownania-historia.md`](porownania-historia.md). Po każdej zmianie generatora: uruchomić porównanie i dopisać wpis do historii.
 
 **Zróżnicowanie rankingów (E1-D39):** raport porównania ma sekcję 4 — korelacja Spearmana i wspólna czołówka 30% między zestawami przedmiotów punktowanych, na przybliżonych punktach (`porownanie.zroznicowanie_rankingow`). Z Pythona: `zroznicowanie_rankingow(generuj(ParametryScenariusza(waga_zdolnosci_w_ocenach=0.3)))`.
 
 **Gdzie powstaje JSON:** tylko gdy podasz `--wyjscie`; ścieżka jest względna do katalogu, z którego uruchamiasz polecenie (z katalogu repo: `wyniki/nabor-seed1.json`; folder tworzy się sam). Bez `--wyjscie` nic nie jest zapisywane. Z Pythona: `nabor.io_json.zapisz(nabor, "wyniki/x.json")`.
 
-Opcje: `--seed-losowania`, `--kandydaci-na-miejsce`, `--max-szkol`. Pozostałe parametry przez `ParametryScenariusza` w Pythonie. Ten sam seed i parametry dają identyczny nabór (test). Folder `wyniki/` jest w `.gitignore`.
+Opcje: `--szkoly rzeszow2026|losowe`, `--seed-losowania`, `--kandydaci-na-miejsce`, `--max-szkol`. Pozostałe parametry przez `ParametryScenariusza` w Pythonie. Ten sam seed i parametry dają identyczny nabór (test). Folder `wyniki/` jest w `.gitignore`.
 
 ## Parametry scenariusza (`ParametryScenariusza`)
 
@@ -25,7 +27,9 @@ Opcje: `--seed-losowania`, `--kandydaci-na-miejsce`, `--max-szkol`. Pozostałe p
 | --- | --- | --- | --- |
 | `seed` | 0 | `--seed` | Ziarno generatora liczb losowych (numpy). Ten sam seed + te same parametry = identyczny nabór; inny seed = inna „próba” z tych samych rozkładów (do powtórzeń eksperymentu). Nie wpływa na `seed_losowania`, chyba że ten jest `None`. |
 | `seed_losowania` | `None` (= `seed`) | `--seed-losowania` | Ziarno losowania remisów w silniku po wyczerpaniu kryteriów ex-aequo (zamiast decyzji komisji, E1-O7, E1-D31). Zmiana nie zmienia naboru, tylko `ParametryNaboru.seed_losowania`. |
-| `liczba_szkol` | `None` = 9 LO, 12 T, 4 BS | — | Liczba szkół każdego typu, np. `{TypSzkoly.LICEUM: 2, ...}`. |
+| `szkoly` | `"rzeszow2026"` | `--szkoly` | Tryb szkół (E1-D40): wierna kopia VULCAN 2026 albo `"losowe"`. |
+| `premia_popularnosci` | `True` | — | Tylko wierna kopia: dodaje do oceny oddziału premię α z pliku kalibracji, dopasowaną do liczby chętnych w VULCAN 2026 (E1-D41, niżej „Premia za popularność oddziału”). `False` = sam model preferencji. |
+| `liczba_szkol` | `None` = 9 LO, 12 T, 4 BS | — | Tylko w trybie `"losowe"` (inaczej błąd): liczba szkół każdego typu, np. `{TypSzkoly.LICEUM: 2, ...}`. |
 | `kandydaci_na_miejsce` | 0,9 | `--kandydaci-na-miejsce` | Liczba kandydatów = wartość × suma miejsc. > 1 oznacza więcej chętnych niż miejsc. |
 | `max_szkol` | 3 | `--max-szkol` | Ile szkół wpisuje kandydat; zarazem limit prawny w naborze (E0-Z1, E1-D17). |
 | `srednio_oddzialow_na_szkole` | 2,3 | — | Średnia liczba najlepszych oddziałów, które kandydat wpisuje w jednej szkole. Liczba losowana per kandydat: 1 + Poisson(średnio − 1). Skalibrowana na 6,07 wpisu na miejsce w VULCAN (E1-D30). |
@@ -37,11 +41,13 @@ Opcje: `--seed-losowania`, `--kandydaci-na-miejsce`, `--max-szkol`. Pozostałe p
 | `waga_zdolnosci_w_ocenach` | 0,75 | — | **Pokrętło zróżnicowania rankingów (A7, E1-D39).** Jak mocno oceny z przedmiotów zależą od wspólnej zdolności. Mniejsza wartość = oceny ucznia bardziej różne między przedmiotami = rankingi oddziałów mniej podobne. Zakres efektu w granicach prawa mały: Spearman mediana 0,999 (1,0) → 0,982 (0). Udział wyróżnień kalibruje się automatycznie dla każdej wartości. |
 | `udzial_tytulow_pierwszenstwa` | 0,021 | — | Odsetek kandydatów z tytułem dającym pierwszeństwo (art. 132 PO): laureat konkursu przedmiotowego kuratora albo laureat/finalista olimpiady (E1-D32). 0 = brak pierwszeństwa w naborze. |
 | `udzial_zwolnien_innych` | 0 | — | Odsetek zwolnionych z E8 z przyczyn losowych/zdrowotnych: połowa z całego egzaminu (art. 44zw), połowa z jednego przedmiotu (art. 44zz) (E1-D33). Do testów modułu reguł (§8). |
-| `udzial_szkol_z_kryteriami_praktyki` | 0,35 | — | Odsetek szkół dopisujących do listy ex-aequo kryteria spoza ustawy (suma % E8, ocena z matematyki). |
+| `udzial_szkol_z_kryteriami_praktyki` | 0,35 | — | Tylko tryb losowy: odsetek szkół dopisujących do listy ex-aequo kryteria spoza ustawy (suma % E8, ocena z matematyki). |
 
 Wartości kalibracyjne (pojemności, prestiż, rozkłady ocen itd.) nie są parametrami scenariusza — są w `src/nabor/generator/kalibracja.py`.
 
-**Uwaga o wierności Rzeszowowi:** generator nie kopiuje szkół 1:1. Liczbę szkół każdego typu bierze z Rzeszowa, ale liczbę oddziałów, pojemności i prestiż każdej szkoły losuje (ze zwracaniem) z empirycznych list dla typu — np. dwie szkoły mogą dostać prestiż 175, a łączna liczba oddziałów waha się wokół 111.
+**Dwa tryby szkół (E1-D40, od v0.6):**
+- **`rzeszow2026` (domyślnie) — wierna kopia:** dokładnie 25 szkół i 111 oddziałów VULCAN 2026 (prawdziwe nazwy szkół, oznaczenia oddziałów w id, np. `s001-1A`), z ich profilami, pojemnościami (3972 miejsca), przedmiotami punktowanymi i kryteriami ex-aequo z portalu naboru (E1-Z11). Prestiż szkoły = średnia `averageScore` jej oddziałów, bez szumu. Szkoły są identyczne dla każdego seeda — losowani są tylko kandydaci i wnioski.
+- **`losowe`:** liczba szkół każdego typu jak w Rzeszowie (albo `liczba_szkol`), liczba oddziałów, pojemności i prestiż losowane (ze zwracaniem) z empirycznych list dla typu, profile i przedmioty z losowych oddziałów VULCAN tego typu, kryteria ex-aequo losowo (`udzial_szkol_z_kryteriami_praktyki`). Do testów wrażliwości i skalowania.
 
 ## Przepływ
 
@@ -73,11 +79,11 @@ Ograniczenia: moduł obejmuje szkoły uczestniczące w naborze elektronicznym w 
 
 | Wielkość | Rzeszów 2026 | Jak generowane |
 | --- | --- | --- |
-| Szkoły | 9 LO, 12 techników, 4 branżowe | domyślnie te liczby; parametr `liczba_szkol` |
-| Oddziały na szkołę | LO 1–9, T 3–7, BS 1–3 | losowanie z empirycznej listy dla typu |
-| Pojemność oddziału | najczęściej 34; 17 (pół klasy), 68 (dwie klasy) | losowanie z empirycznego rozkładu dla typu |
-| Prestiż szkoły | średnia punktów przyjętych: LO 83–175, T 93–143, BS 51–67 | wartość z listy dla typu + szum N(0, 5) |
-| Kryteria ex-aequo | ok. 1/3 szkół dopisuje kryteria spoza ustawy | ustawowe; z p = 0,35 dodane suma % E8 (+ ocena z matematyki) |
+| Szkoły | 9 LO, 12 techników, 4 branżowe | wierna kopia: 1:1; losowe: te liczby albo `liczba_szkol` |
+| Oddziały na szkołę | LO 1–9, T 3–7, BS 1–3 | wierna kopia: 1:1; losowe: z empirycznej listy dla typu |
+| Pojemność oddziału | najczęściej 34; 17 (pół klasy), 68 (dwie klasy) | wierna kopia: 1:1; losowe: z empirycznego rozkładu dla typu |
+| Prestiż szkoły | średnia punktów przyjętych: LO 83–175, T 93–143, BS 51–67 | wierna kopia: średnia szkoły bez szumu; losowe: wartość z listy dla typu + szum N(0, 5) |
+| Kryteria ex-aequo | ok. 1/3 szkół dopisuje kryteria spoza ustawy | wierna kopia: konfiguracja z portalu (E1-Z11); losowe: ustawowe, z p = 0,35 dodane suma % E8 (+ ocena z matematyki) |
 
 **Profil i przedmioty punktowane (E1-D38, od v0.5):** każdy oddział szkoły dostaje wzór z rzeczywistych oddziałów VULCAN 2026 tego samego typu (losowanie bez powtórzeń w obrębie szkoły; `src/nabor/generator/vulcan.py`): nazwę profilu (rozszerzenia w LO, zawód w T/BS) i dokładny zestaw przedmiotów punktowanych, także z regułą „max(…)” i „język obcy — najwyższa ocena”. Orientacja oddziału (ścisła / przyrodnicza / humanistyczna) = średnia orientacji rozszerzeń i przedmiotów punktowanych bez języków. Pojemność nadal z rozkładu dla typu. Wcześniej (do v0.4) była to ręczna tabela 6–7 profili na typ.
 
@@ -133,6 +139,36 @@ u(kandydat, oddział) = w_prestiż·prestiż − w_poziom·(prestiż − z)² + 
 
 Kalibracja v0.3 (E1-D30, szczegóły w P8 w `porownania-historia.md`): dwa parametry na dwa cele. Średnia liczba oddziałów na szkołę (2,3) ustala liczbę wpisów, a `waga_prestizu` (1,2) skupienie popytu. Wpisy na miejsce i popyt według typów szkół są zgodne z VULCAN. Mediana chętnych na miejsce pozostaje o ok. 1 za wysoka (5,8 wobec 4,8). Pozostała różnica w kształcie rozkładu wymaga innego mechanizmu niż wagi. Odrzucony: wspólny losowy składnik atrakcyjności oddziału, bo zawyżał maksimum. Uwaga: „chętni” w VULCAN mogą obejmować także kandydatów spoza Rzeszowa — semantyka pola niepotwierdzona.
 
+#### Premia za popularność oddziału (E1-D41, od v0.7, tylko wierna kopia)
+
+**Po co.** Model „prestiż + poziom + profil + szum” nie zna części powodów, dla których kandydaci wybierają konkretny oddział: modnego lub niszowego zawodu, lokalizacji, renomy danej klasy. Przykład z VULCAN 2026: w Technikum nr 7 „technik awionik” (17 miejsc) ma 10,1 chętnego na miejsce, a „technik usług fryzjerskich” (też 17 miejsc, ta sama szkoła, ten sam prestiż) — 4,4. Bez premii generator odtwarzał porządek popularności oddziałów tylko w 0,73 (Spearman), zawyżał górne kwantyle chętnych na miejsce (mediana 5,8 vs 4,8; max 40 vs 22,6 — małe grupy rekrutacyjne po 9–17 miejsc przyciągały tylu chętnych co pełne klasy) i zaniżał popyt na szkoły branżowe (1,15 vs 1,63). Zmiany modelu (prestiż per oddział, wielkość grupy w decyzji) dawały najwyżej 0,80.
+
+**Co to jest.** Każdy oddział dostaje jedną liczbę α — „nieobserwowaną popularność” — dodawaną do oceny tego oddziału u **wszystkich** kandydatów:
+
+```text
+u(kandydat, oddział) = … (jak wyżej) … + α(oddział)
+```
+
+α > 0: oddział popularniejszy, niż wynika z prestiżu i profilu (np. awionik, niektóre zawody w szkołach branżowych); α < 0: mniej popularny (np. niszowe zawody w małych grupach). To jak „efekt stały produktu” w ekonomicznych modelach popytu.
+
+**Jak dobrano α (kalibracja iteracyjna).** Skrypt `uv run python -m nabor.generator.kalibruj_popularnosc` (ok. 1 min):
+1. start: α = 0 dla wszystkich oddziałów;
+2. generuje nabory dla seedów 0–2 i liczy chętnych na miejsce w każdym oddziale (średnia z seedów);
+3. dla każdego oddziału: α += 0,5 · ln(chętni w VULCAN / chętni w generatorze) — za mało chętnych → premia w górę, za dużo → w dół; 0,5 tłumi skoki;
+4. powtarza 8 razy (zbieżność po ok. 5 iteracjach);
+5. sprawdza wynik na **innych** seedach (3–5), żeby nie dopasować się do jednej próby;
+6. zapisuje `data/kalibracja/atrakcyjnosc-oddzialow-2026.json`: 111 wartości (klucz = id oddziału, np. `s001-1A`), datę, wersję generatora, parametry scenariusza, dla których policzono premie, i ocenę na seedach testowych.
+
+Generator przy każdym uruchomieniu tylko czyta ten plik. Gdy parametry scenariusza wpływające na wybór oddziałów (`waga_prestizu`, `waga_poziomu`, `waga_profilu`, `szum_preferencji`, `srednio_oddzialow_na_szkole`, `kandydaci_na_miejsce`, `max_szkol` …) różnią się od zapisanych w pliku, generator ostrzega — wtedy trzeba przeliczyć premie skryptem (albo wyłączyć je: `premia_popularnosci=False`).
+
+**Wartości (2026-12-10).** α od −0,96 do +1,47, mediana 0,05, średnio |α| = 0,28 (dla porównania: indywidualny szum gustu ma odchylenie 0,5). Najniższe: IX LO „dyplomatyczno-prawnicza” (16 miejsc), Technikum nr 13 — technik ochrony środowiska (12), technik leśnik (9). Najwyższe: Branżowa nr 9 — cukiernik, Branżowa nr 8 — mechanik pojazdów samochodowych, Branżowa nr 9 — kucharz. Wysokie premie szkół branżowych pokazują, że model bez premii zaniża ich popularność (kandydaci słabsi niż poziom tych szkół rzadko je wybierają, mimo że w rzeczywistości są na nie chętni).
+
+**Efekt (10 seedów, P13).** Popularność oddział po oddziale vs VULCAN: Spearman 0,98, Pearson 0,99. Kwantyle chętnych na miejsce 1,02 / 2,24 / 3,04 / 4,79 / 8,76 / 11,09 / 22,56 (VULCAN 1,07 / 2,24 / 3,15 / 4,76 / 8,8 / 11,09 / 22,59). LO / T / BS: 8,95 / 3,84 / 1,71 (VULCAN 8,86 / 3,9 / 1,63).
+
+**Czego premia nie zmienia.** Zmienia, **ilu** kandydatów wybiera oddział, nie **którzy**: słabsi nadal wybierają oddziały bliżej swojego poziomu, ścisłowcy — profile ścisłe (te składniki modelu zostają). Nie zmienia kandydatów, szkół ani oddziałów (test). Tryb `losowe` premii nie używa.
+
+**Ograniczenia.** (1) Dopasowujemy się do pola „chętni” VULCAN o niepotwierdzonej semantyce (może obejmować kandydatów spoza Rzeszowa). (2) Część zachowania kandydatów przestaje być wyjaśniona przez model — premia mówi, że oddział jest popularny, nie dlaczego. (3) Dane z jednego roku (2026). (4) Premie pasują tylko do parametrów, dla których je policzono.
+
 Kandydat wybiera 3 szkoły o najwyższej użyteczności (`max_szkol`), w każdej k najlepszych oddziałów, gdzie k = 1 + Poisson(1,3) losowane raz na kandydata (`srednio_oddzialow_na_szkole`, limit `max_oddzialow_we_wniosku`), w blokach szkół (E1-D16). Data złożenia losowa w oknie 18.05–12.06.2026.
 
 **Sprawdzenie v0.1 (seed 1, `waga_prestizu` 0,3):** pierwsze wybory / miejsca — LO 1767/1756, technika 1553/1886, branżowe 79/135; najbardziej oblegany profil biol-chem (1,6 pierwszego wyboru na miejsce). Pierwsza wersja (prestiż liniowo, kara |prestiż − z|) dawała 80% pierwszych wyborów do LO — poprawione. W v0.3 (`waga_prestizu` 1,2) LO dostają 67% pierwszych wyborów przy 47% miejsc. Liczba chętnych według typu jest zgodna z VULCAN, a zapełnienie BS w VULCAN wynosi tylko 57%.
@@ -143,7 +179,7 @@ JSON `nabor/v1` (`src/nabor/io_json.py`; v1 = przedmioty punktowane jako listy p
 
 ## Testy
 
-`tests/test_generator.py` (19): `waga_zdolnosci_w_ocenach` obniża podobieństwo rankingów; odczyt formatu v0; ocena celująca z art. 44j tylko dla tytułów wymienionych w ustawie; udział tytułów = parametr, zwolnienie z art. 44zx dokładnie dla tytułów z przedmiotów E8, posiadacze tytułów mają wyższe wyniki E8, inne zwolnienia domyślnie wyłączone i po włączeniu przechodzą walidację; walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
+`tests/test_generator.py` (25): plik premii zgodny z parametrami domyślnymi, premia zmienia tylko wnioski, popularność oddziałów vs VULCAN Spearman > 0,9; wierna kopia = 25 szkół / 111 oddziałów / 3972 miejsca niezależnie od seeda, kryteria ex-aequo z portalu, `liczba_szkol` tylko w trybie losowym; `waga_zdolnosci_w_ocenach` obniża podobieństwo rankingów; odczyt formatu v0; ocena celująca z art. 44j tylko dla tytułów wymienionych w ustawie; udział tytułów = parametr, zwolnienie z art. 44zx dokładnie dla tytułów z przedmiotów E8, posiadacze tytułów mają wyższe wyniki E8, inne zwolnienia domyślnie wyłączone i po włączeniu przechodzą walidację; walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
 
 ## Do dodania (kolejne sesje)
 
@@ -153,7 +189,7 @@ JSON `nabor/v1` (`src/nabor/io_json.py`; v1 = przedmioty punktowane jako listy p
 | 2 | ~~Kalibracja na liczbie chętnych na miejsce~~ (v0.3: wpisy na miejsce i popyt wg typu, E1-D30). Pozostaje: mediana chętnych 5,8 vs 4,8 (kształt rozkładu) i kalibracja na progach (po silniku) | weryfikacja modelu preferencji |
 | 2a | ~~Rozkład ocen za niski~~ (v0.3: auto-kalibracja na 53% wyróżnień, E1-D28) | — |
 | 2b | ~~Osobny seed losowania remisów~~ (v0.3, E1-D31) | — |
-| 2c | Tryb „wierna kopia Rzeszowa 2026” jako domyślny; losowanie szkół jako opcja | E1-D29; po A7 |
+| 2c | ~~Tryb „wierna kopia Rzeszowa 2026” jako domyślny~~ (v0.6, E1-D40). Pozostaje: kryteria ex-aequo dla VIII LO / T8 / T9 dokładnie per oddział (portal) zamiast przybliżeń E1-Z11 | E1-D29 |
 | 3 | ~~Olimpiady, laureaci i zwolnienia z E8~~ (v0.4, E1-D32–D34, E1-Z9). Ocena celująca z art. 44j — zrobione (E1-D35). Pozostaje: podział tytułów per przedmiot z PDF kuratorium (`podsumowanie-konkursow_2025_2026.pdf`) | pierwszeństwo laureatów |
 | 4 | Wersje wniosku i runda uzupełniająca — **po silniku** (E1-D37); przyjęci w rundzie głównej nie biorą udziału w uzupełniającej (E1-D36) | E1-D18 |
 | 5 | Strategia kandydata: wersja 2 wniosku po wynikach E8 na podstawie progów VULCAN 2024–2025 (E1-D37) — po module reguł | E1-D18; progi w trakcie naboru nieznane |

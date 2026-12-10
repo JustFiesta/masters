@@ -104,6 +104,19 @@ def zroznicowanie_rankingow(n) -> dict:
             "czolowka30_min": round(min(cz), 3), "czolowka30_mediana": round(float(np.median(cz)), 3)}
 
 
+def _chetni_per_oddzial_vs_vulcan(n, wpisy) -> dict | None:
+    """Tylko tryb rzeszow2026 (E1-D40): oddziały generatora w tej samej kolejności co V.oddzialy().
+    Korelacja (Spearman i Pearson) chętnych na miejsce w oddziale: generator vs VULCAN 2026."""
+    wzory = V.oddzialy()
+    if len(n.oddzialy) != len(wzory) or any(o.pojemnosc != w.pojemnosc for o, w in zip(n.oddzialy, wzory)):
+        return None
+    rzecz = np.array([r["numberOfCandidatesTakingPartInQualifications"] / r["numberOfOfferedPlaces"] for r in V.rekordy()])
+    gen = np.array([wpisy[o.id] / o.pojemnosc for o in n.oddzialy])
+    ranga = lambda x: np.argsort(np.argsort(x, kind="stable"))
+    return {"spearman": round(float(np.corrcoef(ranga(rzecz), ranga(gen))[0, 1]), 3),
+            "pearson": round(float(np.corrcoef(rzecz, gen)[0, 1]), 3)}
+
+
 def wskazniki_generatora(seed: int) -> dict:
     n = generuj(ParametryScenariusza(seed=seed))
     typ_szkoly = {s.id: s.typ.value for s in n.szkoly}
@@ -134,6 +147,7 @@ def wskazniki_generatora(seed: int) -> dict:
             and (o.rodzaj is RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA or o.tytul is Tytul.LAUREAT) for o in k.osiagniecia)
             for k in n.kandydaci) / len(n.kandydaci), 4),
         "zroznicowanie_rankingow": zroznicowanie_rankingow(n),
+        "chetni_per_oddzial_vs_vulcan": _chetni_per_oddzial_vs_vulcan(n, wpisy),
         "zwolnieni_z_e8_wsrod_kandydatow": round(sum(bool(k.zwolnienia) for k in n.kandydaci) / len(n.kandydaci), 4),
         "wyroznienia_wsrod_kandydatow": round(sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci), 3),
     }
@@ -142,6 +156,8 @@ def wskazniki_generatora(seed: int) -> dict:
 def _srednia_z_seedow(wyniki: list[dict]) -> dict:
     """Średnia i zakres (min–max) każdej wartości liczbowej po seedach."""
     def agreguj(wartosci):
+        if wartosci[0] is None:
+            return None
         if isinstance(wartosci[0], dict):
             return {k: agreguj([w[k] for w in wartosci]) for k in wartosci[0]}
         if isinstance(wartosci[0], list):
@@ -220,6 +236,10 @@ def raport(v: dict, g: dict, seedy: list[int]) -> str:
              f"{_pct(g['tytuly_pierwszenstwa_wsrod_kandydatow'])} kandydatów |")
     w.append(f"| Zwolnieni z E8 (dowolna podstawa) | — | {_pct(g['zwolnieni_z_e8_wsrod_kandydatow'])} kandydatów |")
     w.append(f"| Zapełnienie miejsc | {_pct(v['zapelnienie'])} | — (wymaga silnika przydziału) |\n")
+    c = g.get("chetni_per_oddzial_vs_vulcan")
+    if c:
+        w.append("**Oddział po oddziale (tryb wiernej kopii, E1-D40):** korelacja chętnych na miejsce w każdym z 111 oddziałów, "
+                 f"generator vs VULCAN 2026 — Spearman {_f(c['spearman'])}, Pearson {_f(c['pearson'])} (1 = ten sam porządek popularności).\n")
     z = g["zroznicowanie_rankingow"]
     w.append("## 4. Zróżnicowanie rankingów oddziałów (E1-D39)\n")
     w.append("Pary zestawów przedmiotów punktowanych w wygenerowanym naborze; **przybliżone punkty** (E8, oceny §4 z polskiego, "

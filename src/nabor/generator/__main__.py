@@ -11,13 +11,15 @@ from nabor.model.walidacja import waliduj
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generator syntetycznego naboru (prototyp v0).")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--szkoly", choices=("rzeszow2026", "losowe"), default="rzeszow2026",
+                        help="rzeszow2026 = wierna kopia VULCAN 2026 (domyślnie); losowe = szkoły losowane z list empirycznych")
     parser.add_argument("--seed-losowania", type=int, default=None, help="losowanie remisów w silniku (domyślnie = --seed)")
     parser.add_argument("--kandydaci-na-miejsce", type=float, default=None)
     parser.add_argument("--max-szkol", type=int, default=3)
     parser.add_argument("--wyjscie", default=None, help="ścieżka pliku JSON (bez niej: tylko podsumowanie)")
     a = parser.parse_args()
 
-    pola = {"seed": a.seed, "seed_losowania": a.seed_losowania, "max_szkol": a.max_szkol}
+    pola = {"seed": a.seed, "seed_losowania": a.seed_losowania, "szkoly": a.szkoly, "max_szkol": a.max_szkol}
     if a.kandydaci_na_miejsce is not None:
         pola["kandydaci_na_miejsce"] = a.kandydaci_na_miejsce
     p = ParametryScenariusza(**pola)

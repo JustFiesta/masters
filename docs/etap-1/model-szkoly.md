@@ -30,6 +30,8 @@ Nie są polami modelu:
 | `kryteria_ex_aequo` | lista `KryteriumExAequo` (domyślnie: lista ustawowa) | art. 134 ust. 3–4 PO; konfiguracja oddziałów w VULCAN (portal `rzeszowprojekt.edu.com.pl`) | rozstrzyganie remisów punktowych w tym oddziale (E1-D20); patrz niżej |
 | `przedmioty_punktowane` | dokładnie 2 pozycje; pozycja = 1 lub więcej przedmiotów, liczy się najlepsza ocena (E1-D38) | art. 134 ust. 2 pkt 2 PO („do danego oddziału tej szkoły”); dyrektor ogłasza je do końca lutego (art. 154 ust. 4 pkt 3 PO); rozp. 464 §4 | punkty za oceny są liczone per oddział; źródło zróżnicowania rankingów między oddziałami (E1-D12) |
 
+**Oddział = grupa rekrutacyjna, nie klasa.** W danych VULCAN jednostką naboru (z własnym limitem miejsc) jest grupa rekrutacyjna. Klasa w szkole ma zwykle 20–35 uczniów, ale grupa może być jej częścią (klasa wielozawodowa w technikum lub szkole branżowej, np. Technikum nr 13: technik leśnik 9 + ochrona środowiska 12 + architektura krajobrazu 15 miejsc) albo kilkoma klasami rekrutowanymi razem (np. II LO „1a/1g biol-chem” 68 = 2 × 34; Technikum nr 6 „technik informatyk” 102 = 3 × 34). Pojemność grup w VULCAN 2026 (111 grup ogólnodostępnych): min 9, Q1 20, mediana 34, średnia 35,8, Q3 35, max 102; 62 grupy po 30–35 miejsc (50 po 34), 29 grup po 9–20 (prawie wyłącznie technika i branżowe), 20 grup po 51–102. W 2024: min 9, mediana 30, max 86; w 2025: min 14, mediana 34, max 102. Dla algorytmu przydziału właściwą jednostką jest grupa — to ona ma limit miejsc.
+
 Przedmioty punktowane:
 - polski i matematyka liczą się zawsze i **nie są** wpisywane do pola;
 - oba przedmioty pochodzą z puli obowiązkowych zajęć SP (słownik `Przedmiot`, 17 pozycji; bez edukacji zdrowotnej i religii/etyki — E1-O5);

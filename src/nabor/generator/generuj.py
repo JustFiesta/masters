@@ -5,6 +5,7 @@ Opis, stan i lista rzeczy do dodania: docs/etap-1/generator.md. Kalibracja: kali
 """
 
 import json
+import warnings
 from dataclasses import asdict, dataclass, field
 from functools import cache
 from datetime import datetime, timedelta
@@ -34,7 +35,8 @@ from nabor.model.walidacja import daje_celujacy_44j
 from nabor.model.szkola import KRYTERIA_USTAWOWE, KryteriumExAequo, Oddzial, Szkola
 from nabor.model.wniosek import Wniosek
 
-WERSJA_GENERATORA = "0.5"
+WERSJA_GENERATORA = "0.7"
+TRYBY_SZKOL = ("rzeszow2026", "losowe")
 NAZWA_TYPU = {
     TypSzkoly.LICEUM: "Liceum Ogólnokształcące",
     TypSzkoly.TECHNIKUM: "Technikum",
@@ -46,7 +48,11 @@ NAZWA_TYPU = {
 class ParametryScenariusza:
     """Wejście generatora. Wartości domyślne: skala Rzeszowa 2026 (E1-D24) i założenia (E1-Z7).
 
-    liczba_szkol: liczba szkół każdego typu; None = jak w Rzeszowie 2026 (9 LO, 12 T, 4 BS).
+    szkoly: "rzeszow2026" (domyślnie) = wierna kopia 25 szkół / 111 oddziałów VULCAN 2026 (E1-D40);
+        "losowe" = szkoły i oddziały losowane z list empirycznych (do testów wrażliwości i skalowania).
+    premia_popularnosci: tylko wierna kopia — dodaje do użyteczności oddziału premię α z pliku kalibracji,
+        dopasowaną do liczby chętnych w VULCAN 2026 (E1-D41). False = sam model preferencji.
+    liczba_szkol: tylko dla szkoly="losowe": liczba szkół każdego typu; None = jak w Rzeszowie 2026 (9 LO, 12 T, 4 BS).
     kandydaci_na_miejsce: liczba kandydatów / liczba miejsc.
     max_szkol: ile szkół wpisuje każdy kandydat (i limit prawny w naborze, art. 156 ust. 1).
     srednio_oddzialow_na_szkole: średnia liczba najlepszych oddziałów, które kandydat wpisuje w jednej
@@ -62,6 +68,8 @@ class ParametryScenariusza:
 
     seed: int = 0
     seed_losowania: int | None = None
+    szkoly: str = "rzeszow2026"
+    premia_popularnosci: bool = True
     liczba_szkol: dict[TypSzkoly, int] | None = None
     kandydaci_na_miejsce: float = K.KANDYDACI_NA_MIEJSCE
     max_szkol: int = 3
@@ -76,6 +84,12 @@ class ParametryScenariusza:
     udzial_tytulow_pierwszenstwa: float = K.UDZIAL_TYTULOW_PIERWSZENSTWA
     udzial_zwolnien_innych: float = K.UDZIAL_ZWOLNIEN_INNYCH
 
+    def __post_init__(self) -> None:
+        if self.szkoly not in TRYBY_SZKOL:
+            raise ValueError(f"szkoly: {self.szkoly!r} — dozwolone {TRYBY_SZKOL}")
+        if self.liczba_szkol is not None and self.szkoly != "losowe":
+            raise ValueError("liczba_szkol działa tylko z szkoly='losowe' (E1-D40)")
+
     def jako_slownik(self) -> dict:
         d = asdict(self)
         if self.liczba_szkol is not None:
@@ -89,6 +103,7 @@ class _Ukryte:
 
     prestiz_szkoly: dict[str, float] = field(default_factory=dict)
     orientacja_oddzialu: dict[str, np.ndarray] = field(default_factory=dict)
+    premia_oddzialu: dict[str, float] = field(default_factory=dict)  # E1-D41, tylko wierna kopia
 
 
 def _losuj_z_wagami(rng: np.random.Generator, rozklad: dict):
@@ -107,7 +122,31 @@ def _progi(rozklad: dict[int, float]) -> tuple[list[int], np.ndarray]:
 # --- 1. Szkoły i oddziały ----------------------------------------------------
 
 
+def _szkoly_rzeszow2026(ukryte: _Ukryte):
+    """Wierna kopia Rzeszowa 2026 (E1-D40): szkoły i oddziały 1:1 z VULCAN, prestiż szkoły = średnia
+    averageScore jej oddziałów (bez szumu), kryteria ex-aequo z konfiguracji portalu (E1-Z11). Bez losowania."""
+    szkoly, oddzialy = [], []
+    wg_szkoly: dict[str, list] = {}
+    for od in V.oddzialy():
+        wg_szkoly.setdefault(od.szkola, []).append(od)
+    for nazwa, ods in wg_szkoly.items():
+        sid = f"s{len(szkoly) + 1:03d}"
+        szkoly.append(Szkola(sid, nazwa, ods[0].typ))
+        ukryte.prestiz_szkoly[sid] = float(np.mean([od.srednia_punktow for od in ods]))
+        for j, wzor in enumerate(ods):
+            oid = f"{sid}-{wzor.oznaczenie.replace('/', '_')}"
+            oddzialy.append(Oddzial(
+                id=oid, szkola_id=sid, profil=wzor.profil, pojemnosc=wzor.pojemnosc,
+                przedmioty_punktowane=wzor.przedmioty_punktowane,
+                kryteria_ex_aequo=V.kryteria_ex_aequo(wzor, j),
+            ))
+            ukryte.orientacja_oddzialu[oid] = V.orientacja(wzor, K.ORIENTACJA_PRZEDMIOTU)
+    return szkoly, oddzialy
+
+
 def _generuj_szkoly(p: ParametryScenariusza, rng: np.random.Generator, ukryte: _Ukryte):
+    if p.szkoly == "rzeszow2026":
+        return _szkoly_rzeszow2026(ukryte)
     liczba = p.liczba_szkol or {t: len(v) for t, v in K.PRESTIZ.items()}
     szkoly, oddzialy = [], []
     for typ, n in liczba.items():
@@ -373,6 +412,7 @@ def _generuj_wnioski(p, rng, kandydaci, z, o, oddzialy, ukryte: _Ukryte):
         - p.waga_poziomu * (prestiz[None, :] - z[:, None]) ** 2
         + p.waga_profilu * (o_norm @ orientacja.T)
         + p.szum_preferencji * rng.normal(size=(len(kandydaci), len(oddzialy)))
+        + np.array([ukryte.premia_oddzialu.get(od.id, 0.0) for od in oddzialy])[None, :]  # E1-D41
     )
 
     szkola_oddzialu = np.array([od.szkola_id for od in oddzialy])
@@ -395,12 +435,34 @@ def _generuj_wnioski(p, rng, kandydaci, z, o, oddzialy, ukryte: _Ukryte):
 # --- Całość ------------------------------------------------------------------
 
 
-def generuj(p: ParametryScenariusza | None = None) -> Nabor:
-    """Generuje kompletny nabór: szkoły, oddziały, kandydatów i ich wnioski (runda główna, wersja 1)."""
+def wczytaj_premie(p: ParametryScenariusza) -> dict[str, float]:
+    """Premie za popularność oddziałów z pliku kalibracji (E1-D41). Ostrzega, gdy plik policzono
+    dla innych parametrów scenariusza niż p (premie wtedy nie odtwarzają VULCAN)."""
+    dane = _plik_premii()
+    biezace = {k: v for k, v in p.jako_slownik().items() if k not in K.PARAMETRY_BEZ_WPLYWU_NA_PREMIE}
+    rozne = sorted(k for k in biezace if dane["parametry"].get(k) != biezace[k])
+    if rozne:
+        warnings.warn(f"premie popularności policzono dla innych parametrów ({', '.join(rozne)}); "
+                      "przelicz: uv run python -m nabor.generator.kalibruj_popularnosc", stacklevel=3)
+    return dane["premie"]
+
+
+@cache
+def _plik_premii() -> dict:
+    return json.loads(K.PLIK_PREMII_POPULARNOSCI.read_text(encoding="utf-8"))
+
+
+def generuj(p: ParametryScenariusza | None = None, premie: dict[str, float] | None = None) -> Nabor:
+    """Generuje kompletny nabór: szkoły, oddziały, kandydatów i ich wnioski (runda główna, wersja 1).
+
+    premie: jawne premie za popularność oddziałów (używa ich skrypt kalibracji); None = z pliku
+    (tylko szkoly="rzeszow2026" i premia_popularnosci=True)."""
     p = p or ParametryScenariusza()
     rng = np.random.default_rng(p.seed)
     ukryte = _Ukryte()
     szkoly, oddzialy = _generuj_szkoly(p, rng, ukryte)
+    if p.szkoly == "rzeszow2026" and p.premia_popularnosci:
+        ukryte.premia_oddzialu = dict(premie if premie is not None else wczytaj_premie(p))
     liczba_kandydatow = round(p.kandydaci_na_miejsce * sum(od.pojemnosc for od in oddzialy))
     kandydaci, z, o = _generuj_kandydatow(liczba_kandydatow, rng, p)
     wnioski = _generuj_wnioski(p, rng, kandydaci, z, o, oddzialy, ukryte)
