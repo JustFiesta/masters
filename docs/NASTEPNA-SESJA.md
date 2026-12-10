@@ -15,12 +15,12 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 
 ## Stan na koniec sesji 2026-12-10
 
-- **Modele** (`src/nabor/model/`): kandydat, szkoła/oddział, wniosek, kontener `Nabor`; walidacja 21 reguł (`walidacja.md`).
+- **Modele** (`src/nabor/model/`): kandydat, szkoła/oddział, wniosek, kontener `Nabor`; walidacja 22 reguł (`walidacja.md`, w tym art. 44j: `K_44J_BRAK_CELUJACEJ`).
 - **Generator v0.4** — A5: tytuły z pierwszeństwem (2,1%, 90% kuratorium / 10% olimpiady) i zwolnienia z E8 z art. 44zx (E1-D32–D34, E1-Z9); ocena celująca z art. 44j (E1-D35); P9.
 - **Generator v0.3** (`src/nabor/generator/`, opis `docs/etap-1/generator.md`): szkoły kalibrowane na VULCAN Rzeszów 2026 (E1-D24), E8 z centyli CKE (E1-D27), **oceny kalibrowane automatycznie na 53% wyróżnień** (E1-D28, E1-Z8), **losowa liczba oddziałów na szkołę we wniosku (śr. 2,3) i `waga_prestizu` 1,2** — wpisy na miejsce i popyt LO/T/BS zgodne z VULCAN (E1-D30), **osobny `seed_losowania`** (E1-D31).
 - **Porównania**: P1–P9 w `docs/etap-1/porownania-historia.md`; P8 = v0.3, P9 = v0.4. Pozostała rozbieżność: mediana chętnych na miejsce 5,8 vs 4,8 (kształt rozkładu).
-- **Testy**: 67, wszystkie przechodzą.
-- **Decyzje sesji**: E1-D28–D35, E1-Z8, E1-Z9 w `DECYZJE.md`. Kolejność prac nad generatorem: A5–A7, na końcu A2 (E1-D29).
+- **Testy**: 71, wszystkie przechodzą.
+- **Decyzje sesji**: E1-D28–D36, E1-Z8, E1-Z9 w `DECYZJE.md`. Kolejność prac nad generatorem: A5–A7, na końcu A2 (E1-D29).
 - **Git**: zmiany tej sesji niezacommitowane (kod generatora, testy, docs, `CLAUDE.md`, `data/porownania/generator-v0.3.json`).
 
 ## Do zrobienia
@@ -44,7 +44,7 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 
 ### C. Otwarte decyzje (pytać użytkownika)
 
-- Czy kandydat przyjęty w rundzie głównej może brać udział w uzupełniającej? (potrzebne do A5)
+- ~~Czy kandydat przyjęty w rundzie głównej może brać udział w uzupełniającej?~~ Nie (E1-D36).
 - Mechanizm referencyjny (DA / IA / inny) — E0-D3: wybór jest założeniem.
 - Docelowy format kontraktu (JSON ze schematem czy protobuf).
 - Etap 0: „wynik niesprawiedliwy, ale zgodny z regułami” — przykłady; wybór algorytmów do porównania.

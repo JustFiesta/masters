@@ -29,6 +29,7 @@ from nabor.model.katalogi import (
     Zakres,
 )
 from nabor.model.nabor import Nabor, ParametryNaboru
+from nabor.model.walidacja import daje_celujacy_44j
 from nabor.model.szkola import KRYTERIA_USTAWOWE, KryteriumExAequo, Oddzial, Szkola
 from nabor.model.wniosek import Wniosek
 
@@ -214,19 +215,6 @@ E8_DLA_PRZEDMIOTU = {
     Przedmiot.MATEMATYKA: PrzedmiotE8.MATEMATYKA,
     Przedmiot.JEZYK_OBCY: PrzedmiotE8.JEZYK_OBCY,
 }
-
-
-def daje_celujacy_44j(o: Osiagniecie) -> bool:
-    """Art. 44j uso (E1-D35): najwyższą pozytywną ocenę z danych zajęć dostaje laureat konkursu
-    przedmiotowego o zasięgu wojewódzkim lub ponadwojewódzkim oraz laureat lub finalista ogólnopolskiej
-    olimpiady przedmiotowej. Nie obejmuje finalistów konkursów kuratora ani konkursów tematycznych."""
-    if o.dziedzina is None or o.zakres is not Zakres.PRZEDMIOTOWY:
-        return False
-    if o.rodzaj is RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA:
-        return o.szczebel is Szczebel.KRAJOWY and o.tytul in (Tytul.LAUREAT, Tytul.FINALISTA)
-    if o.rodzaj is RodzajZawodow.KONKURS_KURATORA:
-        return o.szczebel in (Szczebel.WOJEWODZKI, Szczebel.PONADWOJEWODZKI) and o.tytul is Tytul.LAUREAT
-    return False
 
 
 def _tytuly_pierwszenstwa(z, o, rng, udzial: float) -> dict[int, Osiagniecie]:

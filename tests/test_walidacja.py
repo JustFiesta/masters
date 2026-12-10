@@ -7,6 +7,7 @@ import pytest
 from conftest import kandydat, oddzial, wniosek
 from nabor.model.kandydat import Osiagniecie, Zwolnienie
 from nabor.model.katalogi import (
+    Ocena,
     Adnotacja,
     PodstawaZwolnienia,
     Przedmiot,
@@ -79,13 +80,39 @@ def test_zwolnienie_ze_zlym_przedmiotem(zwolnienie):
     assert "K_ZWOLNIENIE_PRZEDMIOT" in kody(waliduj_kandydata(k))
 
 
+def oceny_z(przedmiot, ocena):
+    return {p: (ocena if p is przedmiot else Ocena.DOBRY) for p in Przedmiot}
+
+
 def test_laureat_olimpiady_ze_zwolnieniem_poprawny():
     k = kandydat(
         wyniki_e8={PrzedmiotE8.JEZYK_POLSKI: 80, PrzedmiotE8.JEZYK_OBCY: 90},
         zwolnienia=(Zwolnienie(PodstawaZwolnienia.TYTUL_LAUREATA_FINALISTY, PrzedmiotE8.MATEMATYKA),),
         osiagniecia=(OLIMPIADA_MAT,),
+        oceny=oceny_z(Przedmiot.MATEMATYKA, Ocena.CELUJACY),
     )
     assert waliduj_kandydata(k) == []
+
+
+def test_44j_laureat_olimpiady_bez_oceny_celujacej():
+    k = kandydat(
+        wyniki_e8={PrzedmiotE8.JEZYK_POLSKI: 80, PrzedmiotE8.JEZYK_OBCY: 90},
+        zwolnienia=(Zwolnienie(PodstawaZwolnienia.TYTUL_LAUREATA_FINALISTY, PrzedmiotE8.MATEMATYKA),),
+        osiagniecia=(OLIMPIADA_MAT,),
+        oceny=oceny_z(Przedmiot.MATEMATYKA, Ocena.BARDZO_DOBRY),
+    )
+    assert kody(waliduj_kandydata(k)) == ["K_44J_BRAK_CELUJACEJ"]
+
+
+@pytest.mark.parametrize("osiagniecie, blad", [
+    (Osiagniecie("kp", RodzajZawodow.KONKURS_KURATORA, Zakres.PRZEDMIOTOWY, Szczebel.WOJEWODZKI, Tytul.LAUREAT, Przedmiot.BIOLOGIA), True),
+    (Osiagniecie("kp", RodzajZawodow.KONKURS_KURATORA, Zakres.PRZEDMIOTOWY, Szczebel.WOJEWODZKI, Tytul.FINALISTA, Przedmiot.BIOLOGIA), False),
+    (Osiagniecie("kt", RodzajZawodow.KONKURS_KURATORA, Zakres.TEMATYCZNY, Szczebel.WOJEWODZKI, Tytul.LAUREAT, Przedmiot.BIOLOGIA), False),
+])
+def test_44j_tylko_tytuly_z_ustawy(osiagniecie, blad):
+    """Laureat konkursu przedmiotowego bez 6 → błąd; finalista konkursu i konkurs tematyczny → brak wymogu."""
+    k = kandydat(osiagniecia=(osiagniecie,))  # same oceny dobre
+    assert ("K_44J_BRAK_CELUJACEJ" in kody(waliduj_kandydata(k))) is blad
 
 
 def test_zwolnienie_44zx_bez_tytulu():
@@ -101,6 +128,7 @@ def test_zwolnienie_44zx_z_tytulem_z_innego_przedmiotu():
         wyniki_e8={PrzedmiotE8.MATEMATYKA: 70, PrzedmiotE8.JEZYK_OBCY: 90},
         zwolnienia=(Zwolnienie(PodstawaZwolnienia.TYTUL_LAUREATA_FINALISTY, PrzedmiotE8.JEZYK_POLSKI),),
         osiagniecia=(OLIMPIADA_MAT,),
+        oceny=oceny_z(Przedmiot.MATEMATYKA, Ocena.CELUJACY),
     )
     assert kody(waliduj_kandydata(k)) == ["K_ZWOLNIENIE_BEZ_TYTULU"]
 

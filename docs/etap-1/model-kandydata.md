@@ -13,7 +13,7 @@ Kandydat to **same fakty z dokumentów** (świadectwo, zaświadczenie o wyniku E
 | `id` | tekst | — | identyfikator syntetyczny |
 | `imie`, `nazwisko` | tekst | — | czytelność wyników; nie wpływa na przydział |
 | `wyniki_e8` | przedmiot E8 → % (0–100, liczba całkowita) | rozp. 464 §3; CKE | punkty z egzaminu; brak przedmiotu = zwolnienie |
-| `oceny` | przedmiot → ocena 1–6 albo „zwolniony” | rozp. 464 §4; art. 134 ust. 2 pkt 2 PO | punkty za polski, matematykę i 2 przedmioty oddziału; średnia do wyróżnienia (E1-D3, E1-D5); laureat konkursu przedmiotowego kuratora i laureat/finalista olimpiady ma 6 z przedmiotu tytułu (art. 44j uso, E1-D35 — pilnuje generator, walidacja tego nie sprawdza) |
+| `oceny` | przedmiot → ocena 1–6 albo „zwolniony” | rozp. 464 §4; art. 134 ust. 2 pkt 2 PO | punkty za polski, matematykę i 2 przedmioty oddziału; średnia do wyróżnienia (E1-D3, E1-D5); laureat konkursu przedmiotowego kuratora i laureat/finalista olimpiady ma 6 z przedmiotu tytułu (art. 44j uso, E1-D35; walidacja `K_44J_BRAK_CELUJACEJ`) |
 | `zachowanie` | ocena zachowania 1–6 | §19 rozp. o ocenianiu | warunek wyróżnienia |
 | `zwolnienia` | lista `Zwolnienie` | §8 rozp. 464; art. 44zw, 44zx, 44zz uso | przeliczenie ocen na punkty E8; laureaci olimpiad (E1-D4) |
 | `osiagniecia` | lista `Osiagniecie` | rozp. 464 §6; art. 132, 134 ust. 2 pkt 4 PO | punkty za osiągnięcia (limit 18); pierwszeństwo laureatów (E1-D6) |

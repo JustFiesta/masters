@@ -8,8 +8,9 @@ Odesłania E1-…: docs/DECYZJE.md; opisy reguł: docs/etap-1/model-*.md.
 from collections import Counter
 from dataclasses import dataclass
 
-from nabor.model.kandydat import Kandydat
+from nabor.model.kandydat import Kandydat, Osiagniecie
 from nabor.model.katalogi import (
+    Ocena,
     PodstawaZwolnienia,
     Przedmiot,
     PrzedmiotE8,
@@ -62,6 +63,19 @@ def _daje_zwolnienie_44zx(kandydat: Kandydat, przedmiot: PrzedmiotE8) -> bool:
     return False
 
 
+def daje_celujacy_44j(o: Osiagniecie) -> bool:
+    """Art. 44j uso (E1-D35): najwyższą pozytywną ocenę z danych zajęć dostaje laureat konkursu
+    przedmiotowego o zasięgu wojewódzkim lub ponadwojewódzkim oraz laureat lub finalista ogólnopolskiej
+    olimpiady przedmiotowej. Nie obejmuje finalistów konkursów kuratora ani konkursów tematycznych."""
+    if o.dziedzina is None or o.zakres is not Zakres.PRZEDMIOTOWY:
+        return False
+    if o.rodzaj is RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA:
+        return o.szczebel is Szczebel.KRAJOWY and o.tytul in (Tytul.LAUREAT, Tytul.FINALISTA)
+    if o.rodzaj is RodzajZawodow.KONKURS_KURATORA:
+        return o.szczebel in (Szczebel.WOJEWODZKI, Szczebel.PONADWOJEWODZKI) and o.tytul is Tytul.LAUREAT
+    return False
+
+
 def waliduj_kandydata(k: Kandydat) -> list[Blad]:
     bledy: list[Blad] = []
 
@@ -96,6 +110,8 @@ def waliduj_kandydata(k: Kandydat) -> list[Blad]:
                 bledy.append(Blad("K_OSIAGNIECIE_NIESPOJNE", k.id, f"{o.zawody_id}: olimpiada wymaga szczebla krajowego, tytułu laureata/finalisty i dziedziny"))
         if o.rodzaj is RodzajZawodow.KONKURS_KURATORA and o.szczebel not in (Szczebel.WOJEWODZKI, Szczebel.PONADWOJEWODZKI):
             bledy.append(Blad("K_OSIAGNIECIE_NIESPOJNE", k.id, f"{o.zawody_id}: konkurs kuratora jest wojewódzki albo ponadwojewódzki"))
+        if daje_celujacy_44j(o) and k.oceny.get(o.dziedzina) is not Ocena.CELUJACY:
+            bledy.append(Blad("K_44J_BRAK_CELUJACEJ", k.id, f"{o.zawody_id}: tytuł daje ocenę celującą z {o.dziedzina.value} (art. 44j uso, E1-D35)"))
     return bledy
 
 

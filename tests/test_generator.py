@@ -163,7 +163,7 @@ def test_inne_zwolnienia_domyslnie_brak_a_wlaczone_przechodza_walidacje():
 
 def test_ocena_celujaca_44j_tylko_dla_tytulow_z_ustawy():
     """E1-D35: laureat konkursu przedmiotowego kuratora i laureat/finalista olimpiady mają 6 z przedmiotu tytułu."""
-    from nabor.generator.generuj import daje_celujacy_44j
+    from nabor.model.walidacja import daje_celujacy_44j
     from nabor.model.kandydat import Osiagniecie
     from nabor.model.katalogi import Przedmiot, RodzajZawodow, Szczebel, Tytul, Zakres
 

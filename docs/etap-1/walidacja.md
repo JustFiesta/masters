@@ -1,6 +1,6 @@
 # Etap 1 — walidacja modeli i testy
 
-Opis reguł walidacji danych naboru i sposobu uruchamiania testów. Decyzja: E1-D8 w `docs/DECYZJE.md`. Stan: 2026-12-09. Kod: `src/nabor/model/walidacja.py`, testy: `tests/`.
+Opis reguł walidacji danych naboru i sposobu uruchamiania testów. Decyzja: E1-D8 w `docs/DECYZJE.md`. Stan: 2026-12-10. Kod: `src/nabor/model/walidacja.py`, testy: `tests/`.
 
 ## Dwa poziomy (E1-D8)
 
@@ -25,6 +25,7 @@ Opis reguł walidacji danych naboru i sposobu uruchamiania testów. Decyzja: E1-
 | `K_E8_WYNIK_I_ZWOLNIENIE` | nie ma jednocześnie wyniku i zwolnienia z tego samego przedmiotu | j.w. |
 | `K_ZWOLNIENIE_PRZEDMIOT` | zwolnienie z całego egzaminu bez przedmiotu; pozostałe z przedmiotem | j.w. |
 | `K_ZWOLNIENIE_BEZ_TYTULU` | zwolnienie z art. 44zx wymaga tytułu z tego przedmiotu (laureat/finalista olimpiady albo laureat konkursu przedmiotowego kuratora) | art. 44zx uso; E1-D4 |
+| `K_44J_BRAK_CELUJACEJ` | laureat konkursu przedmiotowego kuratora (woj./ponadwoj.) oraz laureat/finalista olimpiady ogólnopolskiej ma ocenę celującą z przedmiotu tytułu | art. 44j uso; E1-D35 |
 | `K_OSIAGNIECIE_NIESPOJNE` | olimpiada: szczebel krajowy, laureat/finalista, z dziedziną; konkurs kuratora: wojewódzki albo ponadwojewódzki | rozp. 464 §6; art. 132 PO |
 | `O_PRZEDMIOTY` | 2 różne przedmioty punktowane, bez polskiego i matematyki | art. 134 ust. 2 pkt 2 PO |
 | `O_KRYTERIUM` | przedmiot podaje się tylko w kryterium „ocena z przedmiotu” | E1-D20 |
