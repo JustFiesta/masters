@@ -59,6 +59,16 @@ Chętni = kandydaci, którzy wpisali oddział na dowolnej pozycji wniosku.
 | Zwolnieni z E8 (dowolna podstawa) | — | 0,7% (0,4–0,9) kandydatów |
 | Zapełnienie miejsc | 84,5% | — (wymaga silnika przydziału) |
 
+## 4. Zróżnicowanie rankingów oddziałów (E1-D39)
+
+Pary zestawów przedmiotów punktowanych w wygenerowanym naborze; **przybliżone punkty** (E8, oceny §4 z polskiego, matematyki i 2 pozycji z „max”, wyróżnienie, wolontariat; bez osiągnięć, pierwszeństwa i remisów) — do czasu modułu reguł. 1 = identyczne rankingi. Danych rzeczywistych do porównania brak.
+
+| Wskaźnik | Generator |
+| --- | --- |
+| Liczba różnych zestawów | 21,5 (19–24) |
+| Spearman: min / mediana | 0,991 (0,990–0,992) / 0,997 (0,996–0,997) |
+| Wspólna czołówka 30%: min / mediana | 94,3% (93,4–95,1) / 96,8% (96,5–97,1) |
+
 ## Jak czytać i ograniczenia
 
 - **Semantyka pól VULCAN nie jest udokumentowana.** „Chętni” (`numberOfCandidatesTakingPartInQualifications`) mogą obejmować kandydatów spoza Rzeszowa; „wyróżnienia” i „olimpijczycy” są liczone wśród zakwalifikowanych do oddziału — w generatorze wśród wszystkich kandydatów, bo przydziału jeszcze nie ma. Porównania są orientacyjne.

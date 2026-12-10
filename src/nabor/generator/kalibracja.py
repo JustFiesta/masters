@@ -80,6 +80,9 @@ MIN_ZACHOWANIE_WYROZNIENIA = 5
 # Cel kalibracji (E1-Z8): VULCAN Rzeszów 2026 — 56,1% zakwalifikowanych ma wyróżnienie; generator
 # przyjmuje ok. 53% WSZYSTKICH kandydatów (kandydaci ≈ zakwalifikowani przy 0,9 kandydata na miejsce).
 UDZIAL_WYROZNIEN_DOCELOWY = 0.53
+# Waga zdolności z w cesze ukrytej ocen (domyślna wartość parametru scenariusza, E1-D39).
+WAGA_ZDOLNOSCI_W_OCENACH = 0.75
+
 # Stała próba do kalibracji δ (niezależna od seeda scenariusza — δ jest częścią modelu, nie losowania).
 SEED_KALIBRACJI = 20261210
 PROBA_KALIBRACJI = 20_000

@@ -54,6 +54,8 @@ class ParametryScenariusza:
     max_oddzialow_we_wniosku: górny limit tej liczby (zachowanie generatora, nie limit prawny).
     waga_prestizu, waga_profilu, waga_poziomu, szum_preferencji: model preferencji (E1-D26).
     seed_losowania: ziarno losowania remisów w silniku (E1-O7, E1-D31); None = równe seed.
+    waga_zdolnosci_w_ocenach: jak mocno oceny z przedmiotów zależą od wspólnej zdolności (0–1, E1-D39);
+        mniej = oceny ucznia bardziej zróżnicowane między przedmiotami = rankingi oddziałów mniej podobne.
     udzial_tytulow_pierwszenstwa: odsetek kandydatów z tytułem dającym pierwszeństwo (art. 132 PO, E1-D32).
     udzial_zwolnien_innych: odsetek zwolnionych z E8 z przyczyn losowych/zdrowotnych (art. 44zw/44zz, E1-D33).
     """
@@ -70,6 +72,7 @@ class ParametryScenariusza:
     waga_poziomu: float = 1.0
     szum_preferencji: float = 0.5
     udzial_szkol_z_kryteriami_praktyki: float = K.UDZIAL_SZKOL_Z_KRYTERIAMI_PRAKTYKI
+    waga_zdolnosci_w_ocenach: float = K.WAGA_ZDOLNOSCI_W_OCENACH
     udzial_tytulow_pierwszenstwa: float = K.UDZIAL_TYTULOW_PIERWSZENSTWA
     udzial_zwolnien_innych: float = K.UDZIAL_ZWOLNIEN_INNYCH
 
@@ -176,9 +179,9 @@ def _cecha(z: np.ndarray, o: np.ndarray, rng: np.random.Generator, waga_z: float
     return waga_z * z + wklad_o + waga_szumu * rng.normal(size=len(z))
 
 
-def _cechy_swiadectwa(z, o, rng) -> tuple[dict, np.ndarray]:
+def _cechy_swiadectwa(z, o, rng, waga_z: float = K.WAGA_ZDOLNOSCI_W_OCENACH) -> tuple[dict, np.ndarray]:
     """Cechy ukryte ocen (po jednej na przedmiot) i oceny zachowania (już jako kategorie 1–6)."""
-    cechy_ocen = {p: _cecha(z, o, rng, 0.75, K.ORIENTACJA_PRZEDMIOTU[p]) for p in Przedmiot}
+    cechy_ocen = {p: _cecha(z, o, rng, waga_z, K.ORIENTACJA_PRZEDMIOTU[p]) for p in Przedmiot}
     kat_zach, progi_zach = _progi(K.ROZKLAD_ZACHOWANIA)
     zachowanie = np.array(kat_zach)[np.searchsorted(progi_zach, _cecha(z, o, rng, K.WAGA_Z_ZACHOWANIA, (0, 0, 0)))]
     return cechy_ocen, zachowanie
@@ -198,12 +201,12 @@ def _udzial_wyroznien(oceny: dict, zachowanie: np.ndarray) -> float:
 
 
 @cache
-def _przesuniecie_ocen() -> float:
+def _przesuniecie_ocen(waga_z: float = K.WAGA_ZDOLNOSCI_W_OCENACH) -> float:
     """δ ocen (E1-D28): bisekcja na stałej próbie (K.SEED_KALIBRACJI), tak by udział wyróżnień
     = K.UDZIAL_WYROZNIEN_DOCELOWY. Jak δ dla E8 — kształt rozkładu zostaje, przesuwa się poziom."""
     rng = np.random.default_rng(K.SEED_KALIBRACJI)
     z, o = rng.normal(size=K.PROBA_KALIBRACJI), rng.normal(size=(K.PROBA_KALIBRACJI, 3))
-    cechy_ocen, zachowanie = _cechy_swiadectwa(z, o, rng)
+    cechy_ocen, zachowanie = _cechy_swiadectwa(z, o, rng, waga_z)
     lo, hi = -3.0, 3.0
     for _ in range(40):
         sr = (lo + hi) / 2
@@ -284,8 +287,8 @@ def _generuj_kandydatow(n: int, rng: np.random.Generator, p: "ParametryScenarius
         wyniki, centyle, delta = _skala_e8(przedmiot.value)
         e8[przedmiot] = _kwantyl(cecha(0.8, kierunek) + delta, wyniki, centyle)
 
-    cechy_ocen, zachowanie = _cechy_swiadectwa(z, o, rng)
-    oceny = _oceny(cechy_ocen, _przesuniecie_ocen())
+    cechy_ocen, zachowanie = _cechy_swiadectwa(z, o, rng, p.waga_zdolnosci_w_ocenach)
+    oceny = _oceny(cechy_ocen, _przesuniecie_ocen(p.waga_zdolnosci_w_ocenach))
 
     logit = np.log(K.P_OSIAGNIECIE_SREDNIO / (1 - K.P_OSIAGNIECIE_SREDNIO))
     p_osiagniecia = 1 / (1 + np.exp(-(logit + 1.0 * z)))

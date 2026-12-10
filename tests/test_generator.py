@@ -195,3 +195,17 @@ def test_ocena_celujaca_44j_tylko_dla_tytulow_z_ustawy():
     assert not daje_celujacy_44j(osiag(K, Zakres.PRZEDMIOTOWY, Szczebel.WOJEWODZKI, Tytul.FINALISTA))
     assert not daje_celujacy_44j(osiag(K, Zakres.TEMATYCZNY, Szczebel.WOJEWODZKI, Tytul.LAUREAT))
     assert not daje_celujacy_44j(osiag(RodzajZawodow.INNE_ZAWODY, Zakres.PRZEDMIOTOWY, Szczebel.KRAJOWY, Tytul.LAUREAT))
+
+
+def test_waga_zdolnosci_w_ocenach_steruje_zroznicowaniem_rankingow():
+    """E1-D39: mniejsza waga zdolności w ocenach → rankingi oddziałów mniej podobne; udział wyróżnień nadal skalibrowany."""
+    from nabor.generator import kalibracja as K
+    from nabor.generator.porownanie import _ma_wyroznienie, zroznicowanie_rankingow
+
+    silna = zroznicowanie_rankingow(generuj(ParametryScenariusza(seed=2)))
+    n_slaba = generuj(ParametryScenariusza(seed=2, waga_zdolnosci_w_ocenach=0.0))
+    slaba = zroznicowanie_rankingow(n_slaba)
+    assert slaba["spearman_mediana"] < silna["spearman_mediana"]
+    assert 0.5 < slaba["spearman_min"] <= 1.0
+    udzial = sum(map(_ma_wyroznienie, n_slaba.kandydaci)) / len(n_slaba.kandydaci)
+    assert abs(udzial - K.UDZIAL_WYROZNIEN_DOCELOWY) < 0.03

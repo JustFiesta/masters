@@ -172,3 +172,19 @@ Zmiany od v0.4: oddziały (profil, przedmioty punktowane, w tym „max(…)” i
 Dla porównania na profilach v0.4 (ręczna tabela, 9 zestawów): 0,990 / 0,996 i czołówka 95%.
 
 Wniosek (eksploracyjny, na przybliżonych punktach): w granicach przepisów rankingi oddziałów w Rzeszowie są prawie wspólne — różnią się jedną pozycją z ocen (ok. 18 z 200 pkt), a E8, polski, matematyka i zwykle język są wspólne. **Hipoteza do omówienia z promotorem:** przypadki „słabszy dostał lepszą szkołę” wynikają raczej z pierwszeństwa laureatów, limitu 3 szkół i układania list, mechanizmu innego niż DA lub rundy uzupełniającej / potwierdzania woli niż ze zróżnicowania rankingów. Pomiar do powtórzenia po module reguł (dokładne punkty, osiągnięcia, pierwszeństwo, remisy).
+
+### P11. Pokrętło A7: `waga_zdolnosci_w_ocenach` (v0.5, seedy 0–2)
+
+Miernik `porownanie.zroznicowanie_rankingow` (E1-D39; te same przybliżone punkty co w P10, zestawy z wygenerowanego naboru). Odtworzenie: pętla po `ParametryScenariusza(seed=s, waga_zdolnosci_w_ocenach=w)` i `zroznicowanie_rankingow(generuj(...))`.
+
+| `waga_zdolnosci_w_ocenach` | Spearman min / mediana | Czołówka 30% min / mediana | Wyróżnienia |
+| --- | --- | --- | --- |
+| 1,0 | 0,996 / 0,999 | 97,0% / 98,5% | 52,6% |
+| **0,75 (domyślnie)** | 0,991 / 0,997 | 94,5% / 96,9% | 52,7% |
+| 0,5 | 0,981 / 0,992 | 91,5% / 95,3% | 52,7% |
+| 0,3 | 0,971 / 0,989 | 89,8% / 94,2% | 53,0% |
+| 0 | 0,954 / 0,982 | 86,9% / 92,0% | 52,9% |
+
+Raport domyślny (10 seedów): 21,5 zestawu, Spearman 0,991 / 0,997, czołówka 94,3% / 96,8%.
+
+Wniosek: pokrętło działa w przewidywalnym kierunku i nie psuje kalibracji wyróżnień, ale zakres w granicach prawa jest wąski — rankingi zawsze bardzo podobne (por. hipoteza P10). Danych rzeczywistych o zróżnicowaniu rankingów brak; domyślna wartość 0,75 pozostaje założeniem.

@@ -14,6 +14,7 @@
   "waga_poziomu": 1.0,
   "szum_preferencji": 0.5,
   "udzial_szkol_z_kryteriami_praktyki": 0.35,
+  "waga_zdolnosci_w_ocenach": 0.75,
   "udzial_tytulow_pierwszenstwa": 0.021,
   "udzial_zwolnien_innych": 0.0
  },
@@ -269,6 +270,33 @@
    "srednia": 0.021,
    "min": 0.021,
    "max": 0.021
+  },
+  "zroznicowanie_rankingow": {
+   "zestawy": {
+    "srednia": 21.5,
+    "min": 19.0,
+    "max": 24.0
+   },
+   "spearman_min": {
+    "srednia": 0.991,
+    "min": 0.99,
+    "max": 0.992
+   },
+   "spearman_mediana": {
+    "srednia": 0.997,
+    "min": 0.996,
+    "max": 0.997
+   },
+   "czolowka30_min": {
+    "srednia": 0.943,
+    "min": 0.934,
+    "max": 0.951
+   },
+   "czolowka30_mediana": {
+    "srednia": 0.968,
+    "min": 0.965,
+    "max": 0.971
+   }
   },
   "zwolnieni_z_e8_wsrod_kandydatow": {
    "srednia": 0.007,

@@ -1,6 +1,6 @@
 # Generator syntetycznego naboru
 
-Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D38, założenia E1-Z7–Z10 w [`../DECYZJE.md`](../DECYZJE.md).
+Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D39, założenia E1-Z7–Z10 w [`../DECYZJE.md`](../DECYZJE.md).
 
 Stan: **v0.5 (2026-12-10)**: oddziały (profil, przedmioty punktowane z regułą „max”) losowane z rzeczywistych oddziałów VULCAN 2026; generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły); tytuły dające pierwszeństwo (2,1%) i zwolnienia z E8.
 
@@ -12,6 +12,8 @@ uv run python -m nabor.generator --seed 1 --wyjscie wyniki/nabor-seed1.json
 ```
 
 **Porównanie z rzeczywistością:** `uv run python -m nabor.generator.porownanie [--seedy N]` — zapisuje raport `porownanie-generator-rzeczywistosc.md` (ten folder) i liczby `data/porownania/generator-v<wersja>.json`. Historia wszystkich porównań i wniosków: [`porownania-historia.md`](porownania-historia.md). Po każdej zmianie generatora: uruchomić porównanie i dopisać wpis do historii.
+
+**Zróżnicowanie rankingów (E1-D39):** raport porównania ma sekcję 4 — korelacja Spearmana i wspólna czołówka 30% między zestawami przedmiotów punktowanych, na przybliżonych punktach (`porownanie.zroznicowanie_rankingow`). Z Pythona: `zroznicowanie_rankingow(generuj(ParametryScenariusza(waga_zdolnosci_w_ocenach=0.3)))`.
 
 **Gdzie powstaje JSON:** tylko gdy podasz `--wyjscie`; ścieżka jest względna do katalogu, z którego uruchamiasz polecenie (z katalogu repo: `wyniki/nabor-seed1.json`; folder tworzy się sam). Bez `--wyjscie` nic nie jest zapisywane. Z Pythona: `nabor.io_json.zapisz(nabor, "wyniki/x.json")`.
 
@@ -32,6 +34,7 @@ Opcje: `--seed-losowania`, `--kandydaci-na-miejsce`, `--max-szkol`. Pozostałe p
 | `waga_poziomu` | 1,0 | — | Kara za wybór szkoły odległej od własnego poziomu (kwadratowa). 0 = kandydat ignoruje swój poziom. |
 | `waga_profilu` | 1,0 | — | Znaczenie dopasowania profilu oddziału (ścisły / przyrodniczy / humanistyczny) do orientacji kandydata. 0 = profil bez znaczenia. |
 | `szum_preferencji` | 0,5 | — | Indywidualna losowość gustu. Duża wartość = preferencje prawie losowe. |
+| `waga_zdolnosci_w_ocenach` | 0,75 | — | **Pokrętło zróżnicowania rankingów (A7, E1-D39).** Jak mocno oceny z przedmiotów zależą od wspólnej zdolności. Mniejsza wartość = oceny ucznia bardziej różne między przedmiotami = rankingi oddziałów mniej podobne. Zakres efektu w granicach prawa mały: Spearman mediana 0,999 (1,0) → 0,982 (0). Udział wyróżnień kalibruje się automatycznie dla każdej wartości. |
 | `udzial_tytulow_pierwszenstwa` | 0,021 | — | Odsetek kandydatów z tytułem dającym pierwszeństwo (art. 132 PO): laureat konkursu przedmiotowego kuratora albo laureat/finalista olimpiady (E1-D32). 0 = brak pierwszeństwa w naborze. |
 | `udzial_zwolnien_innych` | 0 | — | Odsetek zwolnionych z E8 z przyczyn losowych/zdrowotnych: połowa z całego egzaminu (art. 44zw), połowa z jednego przedmiotu (art. 44zz) (E1-D33). Do testów modułu reguł (§8). |
 | `udzial_szkol_z_kryteriami_praktyki` | 0,35 | — | Odsetek szkół dopisujących do listy ex-aequo kryteria spoza ustawy (suma % E8, ocena z matematyki). |
@@ -83,7 +86,7 @@ Ograniczenia: moduł obejmuje szkoły uczestniczące w naborze elektronicznym w 
 Każdy kandydat ma zdolność z ~ N(0, 1) i orientację o ~ N(0, I₃). Rozkład normalny zdolności oznacza tyle samo kandydatów powyżej i poniżej średniej. Cechy liczy się z z, orientacji i szumu:
 
 - **E8 (E1-D27):** cecha ukryta (0,8·z + wkład orientacji + szum, wariancja 1) przesunięta o δ i zamieniona transformacją kwantylową na wynik ze skali centylowej CKE 2026: wynik = najmniejszy wynik %, którego centyl ≥ 100·Φ(cecha + δ). δ (≈0,46–0,49) dobrane tak, by średnia = średnia Rzeszowa;
-- **oceny 2–6 (E1-D28):** cecha ukryta (0,75·z + orientacja + szum) przesunięta o δ i pocięta progami kształtu 5/20/35/30/10%. δ ≈ 0,67 dobiera bisekcja na stałej próbie (20 000 kandydatów, seed kalibracji 20261210) tak, by **53% kandydatów miało świadectwo z wyróżnieniem** (średnia ≥ 4,75 i zachowanie ≥ bardzo dobre, §19). Wynik: oceny 2/3/4/5/6 ≈ 1/8/25/39/27%;
+- **oceny 2–6 (E1-D28):** cecha ukryta (`waga_zdolnosci_w_ocenach`·z, domyślnie 0,75, + orientacja + szum) przesunięta o δ i pocięta progami kształtu 5/20/35/30/10%. δ ≈ 0,67 dobiera bisekcja na stałej próbie (20 000 kandydatów, seed kalibracji 20261210) tak, by **53% kandydatów miało świadectwo z wyróżnieniem** (średnia ≥ 4,75 i zachowanie ≥ bardzo dobre, §19). Wynik: oceny 2/3/4/5/6 ≈ 1/8/25/39/27%;
 - **zachowanie (E1-Z8):** 80% co najmniej bardzo dobre (1–6: 0,5/1,5/5/13/37/43%), waga zdolności 0,6;
 - **osiągnięcia:** szansa rośnie z z; zawody „inne” (wysokie miejsce) lub konkurs kuratora (finalista/laureat, zakres tematyczny);
 - **tytuły dające pierwszeństwo (E1-D32, E1-Z9):** dokładnie 2,1% kandydatów o najwyższym „talencie” (z + szum N(0; 0,5)). 90% z nich to laureaci wojewódzkich konkursów przedmiotowych kuratora, 10% to laureaci (40%) lub finaliści olimpiad ogólnopolskich. Dziedzinę losuje się z wagami × dopasowanie do orientacji kandydata; ok. 1/3 to przedmioty E8;
@@ -140,7 +143,7 @@ JSON `nabor/v1` (`src/nabor/io_json.py`; v1 = przedmioty punktowane jako listy p
 
 ## Testy
 
-`tests/test_generator.py` (18): odczyt formatu v0; ocena celująca z art. 44j tylko dla tytułów wymienionych w ustawie; udział tytułów = parametr, zwolnienie z art. 44zx dokładnie dla tytułów z przedmiotów E8, posiadacze tytułów mają wyższe wyniki E8, inne zwolnienia domyślnie wyłączone i po włączeniu przechodzą walidację; walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
+`tests/test_generator.py` (19): `waga_zdolnosci_w_ocenach` obniża podobieństwo rankingów; odczyt formatu v0; ocena celująca z art. 44j tylko dla tytułów wymienionych w ustawie; udział tytułów = parametr, zwolnienie z art. 44zx dokładnie dla tytułów z przedmiotów E8, posiadacze tytułów mają wyższe wyniki E8, inne zwolnienia domyślnie wyłączone i po włączeniu przechodzą walidację; walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
 
 ## Do dodania (kolejne sesje)
 
@@ -154,7 +157,7 @@ JSON `nabor/v1` (`src/nabor/io_json.py`; v1 = przedmioty punktowane jako listy p
 | 3 | ~~Olimpiady, laureaci i zwolnienia z E8~~ (v0.4, E1-D32–D34, E1-Z9). Ocena celująca z art. 44j — zrobione (E1-D35). Pozostaje: podział tytułów per przedmiot z PDF kuratorium (`podsumowanie-konkursow_2025_2026.pdf`) | pierwszeństwo laureatów |
 | 4 | Wersje wniosku i runda uzupełniająca — **po silniku** (E1-D37); przyjęci w rundzie głównej nie biorą udziału w uzupełniającej (E1-D36) | E1-D18 |
 | 5 | Strategia kandydata: wersja 2 wniosku po wynikach E8 na podstawie progów VULCAN 2024–2025 (E1-D37) — po module reguł | E1-D18; progi w trakcie naboru nieznane |
-| 6 | Heterogeniczność rankingów jako jawny parametr — pomiar zrobiony (P10: na rzeczywistych zestawach Spearman ≥ 0,99, nawet przy ocenach niezależnych od zdolności ≥ 0,95); wybór pokrętła czeka na decyzję autora | E1-D12, E1-D38; bez zróżnicowania DA, TTC i SD dają ten sam wynik |
+| 6 | ~~Heterogeniczność rankingów jako jawny parametr~~ (v0.5: `waga_zdolnosci_w_ocenach` + miernik w raporcie porównania, E1-D39; scenariusz poza prawem odrzucony). Pozostaje: miernik na dokładnych punktach z modułu reguł | E1-D12, E1-D38, E1-D39 |
 | 7 | ~~Więcej profili i zestawów przedmiotów punktowanych~~ (v0.5: rzeczywiste oddziały VULCAN z regułą „max”, E1-D38) | realizm rankingów |
 | 8 | Scenariusze specjalne (ręcznie budowane sytuacje, skalowanie do dużych N) | eksperymenty |
 | 9 | Docelowy kontrakt danych i uruchamianie w kontenerze | E1-D23 |

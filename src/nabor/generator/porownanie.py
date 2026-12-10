@@ -21,7 +21,7 @@ import numpy as np
 from nabor.generator import kalibracja as K
 from nabor.generator import vulcan as V
 from nabor.generator.generuj import WERSJA_GENERATORA, ParametryScenariusza, generuj
-from nabor.model.katalogi import PrzedmiotE8, RodzajZawodow, Tytul, TypSzkoly, Zachowanie, Zakres
+from nabor.model.katalogi import Przedmiot, PrzedmiotE8, RodzajZawodow, Tytul, TypSzkoly, Zachowanie, Zakres
 
 REPO = Path(__file__).resolve().parents[3]
 KWANTYLE = (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1)
@@ -66,6 +66,44 @@ def _ma_wyroznienie(k) -> bool:
     return sum(oceny) / len(oceny) >= 4.75 and k.zachowanie >= Zachowanie.BARDZO_DOBRE
 
 
+# Przybliżone punkty rekrutacyjne — TYLKO do miernika zróżnicowania rankingów, do czasu modułu reguł (B10).
+# E8 × 0,35/0,35/0,3 (zwolniony = 100); oceny wg §4 rozp. 464 (6→18, 5→17, 4→14, 3→8, 2→2) z polskiego,
+# matematyki i 2 pozycji oddziału (pozycja „max” = najlepsza ocena); wyróżnienie +7; wolontariat +3.
+# Pomija osiągnięcia, pierwszeństwo (art. 132) i remisy.
+_PKT_OCENA = {6: 18, 5: 17, 4: 14, 3: 8, 2: 2}
+
+
+def _ocena_liczbowa(w) -> int:
+    return int(w) if hasattr(w, "real") else 2  # „zwolniony” — przybliżenie: najniższa pozytywna
+
+
+def zroznicowanie_rankingow(n) -> dict:
+    """E1-D39: jak podobne są rankingi oddziałów o różnych zestawach przedmiotów punktowanych.
+    Zwraca min i medianę korelacji Spearmana oraz wspólnej czołówki 30% po wszystkich parach zestawów."""
+    from itertools import combinations
+
+    k = n.kandydaci
+    baza = np.array([
+        0.35 * x.wyniki_e8.get(PrzedmiotE8.JEZYK_POLSKI, 100) + 0.35 * x.wyniki_e8.get(PrzedmiotE8.MATEMATYKA, 100)
+        + 0.3 * x.wyniki_e8.get(PrzedmiotE8.JEZYK_OBCY, 100)
+        + sum(_PKT_OCENA[_ocena_liczbowa(x.oceny[p])] for p in (Przedmiot.JEZYK_POLSKI, Przedmiot.MATEMATYKA))
+        + 7 * _ma_wyroznienie(x) + 3 * x.wolontariat
+        for x in k
+    ])
+    zestawy = sorted({frozenset(o.przedmioty_punktowane) for o in n.oddzialy}, key=str)
+    punkty = {z: baza + np.array([sum(_PKT_OCENA[max(_ocena_liczbowa(x.oceny[p]) for p in poz)] for poz in z) for x in k])
+              for z in zestawy}
+    ranga = {z: np.argsort(np.argsort(v, kind="stable")) for z, v in punkty.items()}
+    q = max(1, int(0.3 * len(k)))
+    czolowka = {z: set(np.argsort(-v, kind="stable")[:q].tolist()) for z, v in punkty.items()}
+    if len(zestawy) < 2:
+        return {"zestawy": len(zestawy), "spearman_min": 1.0, "spearman_mediana": 1.0, "czolowka30_min": 1.0, "czolowka30_mediana": 1.0}
+    rs = [float(np.corrcoef(ranga[a], ranga[b])[0, 1]) for a, b in combinations(zestawy, 2)]
+    cz = [len(czolowka[a] & czolowka[b]) / q for a, b in combinations(zestawy, 2)]
+    return {"zestawy": len(zestawy), "spearman_min": round(min(rs), 4), "spearman_mediana": round(float(np.median(rs)), 4),
+            "czolowka30_min": round(min(cz), 3), "czolowka30_mediana": round(float(np.median(cz)), 3)}
+
+
 def wskazniki_generatora(seed: int) -> dict:
     n = generuj(ParametryScenariusza(seed=seed))
     typ_szkoly = {s.id: s.typ.value for s in n.szkoly}
@@ -95,6 +133,7 @@ def wskazniki_generatora(seed: int) -> dict:
             o.rodzaj in (RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA, RodzajZawodow.KONKURS_KURATORA) and o.zakres is Zakres.PRZEDMIOTOWY
             and (o.rodzaj is RodzajZawodow.OLIMPIADA_OGOLNOPOLSKA or o.tytul is Tytul.LAUREAT) for o in k.osiagniecia)
             for k in n.kandydaci) / len(n.kandydaci), 4),
+        "zroznicowanie_rankingow": zroznicowanie_rankingow(n),
         "zwolnieni_z_e8_wsrod_kandydatow": round(sum(bool(k.zwolnienia) for k in n.kandydaci) / len(n.kandydaci), 4),
         "wyroznienia_wsrod_kandydatow": round(sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci), 3),
     }
@@ -181,6 +220,17 @@ def raport(v: dict, g: dict, seedy: list[int]) -> str:
              f"{_pct(g['tytuly_pierwszenstwa_wsrod_kandydatow'])} kandydatów |")
     w.append(f"| Zwolnieni z E8 (dowolna podstawa) | — | {_pct(g['zwolnieni_z_e8_wsrod_kandydatow'])} kandydatów |")
     w.append(f"| Zapełnienie miejsc | {_pct(v['zapelnienie'])} | — (wymaga silnika przydziału) |\n")
+    z = g["zroznicowanie_rankingow"]
+    w.append("## 4. Zróżnicowanie rankingów oddziałów (E1-D39)\n")
+    w.append("Pary zestawów przedmiotów punktowanych w wygenerowanym naborze; **przybliżone punkty** (E8, oceny §4 z polskiego, "
+             "matematyki i 2 pozycji z „max”, wyróżnienie, wolontariat; bez osiągnięć, pierwszeństwa i remisów) — do czasu modułu reguł. "
+             "1 = identyczne rankingi. Danych rzeczywistych do porównania brak.\n")
+    w.append("| Wskaźnik | Generator |\n| --- | --- |")
+    w.append(f"| Liczba różnych zestawów | {_f(z['zestawy'])} |")
+    def _f3(x):
+        return (f"{x['srednia']:.3f} ({x['min']:.3f}–{x['max']:.3f})" if isinstance(x, dict) else f"{x:.3f}").replace(".", ",")
+    w.append(f"| Spearman: min / mediana | {_f3(z['spearman_min'])} / {_f3(z['spearman_mediana'])} |")
+    w.append(f"| Wspólna czołówka 30%: min / mediana | {_pct(z['czolowka30_min'])} / {_pct(z['czolowka30_mediana'])} |\n")
 
     w.append("## Jak czytać i ograniczenia\n")
     w.append("- **Semantyka pól VULCAN nie jest udokumentowana.** „Chętni” (`numberOfCandidatesTakingPartInQualifications`) "
