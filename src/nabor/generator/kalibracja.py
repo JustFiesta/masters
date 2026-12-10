@@ -70,9 +70,23 @@ ZRODLO_CENTYLI_E8 = Path(__file__).resolve().parents[3] / "data" / "zrodla" / "c
 KLUCZ_CENTYLI_E8 = {"jezyk_polski": "jezyk_polski", "matematyka": "matematyka", "jezyk_obcy": "jezyk_angielski"}
 E8_SREDNIA_DOCELOWA = {"jezyk_polski": 72.4, "matematyka": 65.6, "jezyk_obcy": 82.5}
 
-# Rozkład ocen końcowych (2…6) — KSZTAŁT (placeholder); ocena 1 nie występuje na świadectwie ukończenia.
-# Generator przesuwa go o δ tak, by udział świadectw z wyróżnieniem = UDZIAL_WYROZNIEN_DOCELOWY (E1-D28).
-ROZKLAD_OCEN = {2: 0.05, 3: 0.20, 4: 0.35, 5: 0.30, 6: 0.10}
+# Rozkład ocen końcowych (2…6) — KSZTAŁT (założenie; brak danych empirycznych, E1-Z7, research 2026-12-10).
+# Ocena 1 nie występuje na świadectwie ukończenia. Generator przesuwa kształt o δ tak, by udział świadectw
+# z wyróżnieniem = UDZIAL_WYROZNIEN_DOCELOWY (E1-D28). Kształt = mieszanka dwóch skrajnych (E1-D43):
+#   (1 − t)·ROZKLAD_OCEN_SZEROKI + t·ROZKLAD_OCEN_OSZCZEDNY, t = parametr oszczednosc_szostek.
+# Po kalibracji: t = 0 → ok. 27% szóstek, 74% uczniów z ≥ 1 szóstką (v0.3–v0.7);
+#                t = 1 → ok. 3–4% szóstek, ok. 20% uczniów z ≥ 1 szóstką.
+ROZKLAD_OCEN_SZEROKI = {2: 0.05, 3: 0.20, 4: 0.35, 5: 0.30, 6: 0.10}
+ROZKLAD_OCEN_OSZCZEDNY = {2: 0.02, 3: 0.08, 4: 0.25, 5: 0.63, 6: 0.02}
+OSZCZEDNOSC_SZOSTEK = 1.0  # domyślna wartość parametru scenariusza (decyzja autora, E1-D43)
+ROZKLAD_OCEN = ROZKLAD_OCEN_SZEROKI  # zgodność wsteczna (nieużywane przez generator)
+
+# Przesunięcie cechy ukrytej oceny wg przedmiotu (E1-Z12, założenie): przedmioty „łatwiej oceniane” wyżej,
+# ścisłe niżej; pozostałe 0. W jednostkach odchylenia standardowego cechy.
+PRZESUNIECIE_PRZEDMIOTU = {
+    "wychowanie_fizyczne": 0.3, "plastyka": 0.3, "muzyka": 0.3, "technika": 0.3,
+    "matematyka": -0.2, "fizyka": -0.2, "chemia": -0.2,
+}
 
 # Świadectwo z wyróżnieniem (§19 rozp. o ocenianiu): średnia ocen ≥ 4,75 i zachowanie ≥ bardzo dobre.
 PROG_SREDNIEJ_WYROZNIENIA = 4.75
@@ -89,7 +103,7 @@ PLIK_PREMII_POPULARNOSCI = Path(__file__).resolve().parents[3] / "data" / "kalib
 # Parametry scenariusza, które nie wpływają na wybór oddziałów (pomijane przy sprawdzaniu zgodności pliku):
 # ziarna, sam przełącznik, cechy kandydatów niewchodzące do preferencji, opcje trybu losowego.
 PARAMETRY_BEZ_WPLYWU_NA_PREMIE = (
-    "seed", "seed_losowania", "premia_popularnosci", "waga_zdolnosci_w_ocenach", "udzial_tytulow_pierwszenstwa",
+    "seed", "seed_losowania", "premia_popularnosci", "waga_zdolnosci_w_ocenach", "oszczednosc_szostek", "udzial_tytulow_pierwszenstwa",
     "udzial_zwolnien_innych", "udzial_szkol_z_kryteriami_praktyki", "liczba_szkol",
 )
 

@@ -1,8 +1,8 @@
 # Generator syntetycznego naboru
 
-Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D41, założenia E1-Z7–Z11 w [`../DECYZJE.md`](../DECYZJE.md).
+Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D43, założenia E1-Z7–Z12 w [`../DECYZJE.md`](../DECYZJE.md).
 
-Stan: **v0.7 (2026-12-10)**: premia za popularność oddziałów dopasowana do VULCAN (E1-D41); v0.6: domyślnie wierna kopia Rzeszowa 2026 (25 szkół / 111 oddziałów VULCAN, E1-D40), tryb losowy jako opcja; od v0.5 oddziały (profil, przedmioty punktowane z regułą „max”) losowane z rzeczywistych oddziałów VULCAN 2026; generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły); tytuły dające pierwszeństwo (2,1%) i zwolnienia z E8.
+Stan: **v0.8 (2026-12-10)**: rozkład ocen sterowany parametrem `oszczednosc_szostek` (domyślnie oszczędny: ok. 3,6% szóstek), przedmioty WF/artystyczne/technika z większą, ścisłe z mniejszą liczbą szóstek (E1-D43, E1-Z12); v0.7: premia za popularność oddziałów dopasowana do VULCAN (E1-D41); v0.6: domyślnie wierna kopia Rzeszowa 2026 (25 szkół / 111 oddziałów VULCAN, E1-D40), tryb losowy jako opcja; od v0.5 oddziały (profil, przedmioty punktowane z regułą „max”) losowane z rzeczywistych oddziałów VULCAN 2026; generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły); tytuły dające pierwszeństwo (2,1%) i zwolnienia z E8.
 
 ## Uruchomienie
 
@@ -39,6 +39,7 @@ Opcje: `--szkoly rzeszow2026|losowe`, `--seed-losowania`, `--kandydaci-na-miejsc
 | `waga_profilu` | 1,0 | — | Znaczenie dopasowania profilu oddziału (ścisły / przyrodniczy / humanistyczny) do orientacji kandydata. 0 = profil bez znaczenia. |
 | `szum_preferencji` | 0,5 | — | Indywidualna losowość gustu. Duża wartość = preferencje prawie losowe. |
 | `waga_zdolnosci_w_ocenach` | 0,75 | — | **Pokrętło zróżnicowania rankingów (A7, E1-D39).** Jak mocno oceny z przedmiotów zależą od wspólnej zdolności. Mniejsza wartość = oceny ucznia bardziej różne między przedmiotami = rankingi oddziałów mniej podobne. Zakres efektu w granicach prawa mały: Spearman mediana 0,999 (1,0) → 0,982 (0). Udział wyróżnień kalibruje się automatycznie dla każdej wartości. |
+| `oszczednosc_szostek` | 1,0 | — | **Kształt rozkładu ocen (E1-D43).** 0 = szeroki (jak v0.3–v0.7: ok. 27% ocen to 6, 74% uczniów ma ≥ 1 szóstkę), 1 = oszczędny (ok. 3,6% szóstek, ok. 69% piątek, 22% uczniów z ≥ 1 szóstką); wartości pośrednie płynnie (0,5 → ok. 14% szóstek, 55% uczniów). Udział wyróżnień kalibruje się na 53% dla każdej wartości. |
 | `udzial_tytulow_pierwszenstwa` | 0,021 | — | Odsetek kandydatów z tytułem dającym pierwszeństwo (art. 132 PO): laureat konkursu przedmiotowego kuratora albo laureat/finalista olimpiady (E1-D32). 0 = brak pierwszeństwa w naborze. |
 | `udzial_zwolnien_innych` | 0 | — | Odsetek zwolnionych z E8 z przyczyn losowych/zdrowotnych: połowa z całego egzaminu (art. 44zw), połowa z jednego przedmiotu (art. 44zz) (E1-D33). Do testów modułu reguł (§8). |
 | `udzial_szkol_z_kryteriami_praktyki` | 0,35 | — | Tylko tryb losowy: odsetek szkół dopisujących do listy ex-aequo kryteria spoza ustawy (suma % E8, ocena z matematyki). |
@@ -92,7 +93,7 @@ Ograniczenia: moduł obejmuje szkoły uczestniczące w naborze elektronicznym w 
 Każdy kandydat ma zdolność z ~ N(0, 1) i orientację o ~ N(0, I₃). Rozkład normalny zdolności oznacza tyle samo kandydatów powyżej i poniżej średniej. Cechy liczy się z z, orientacji i szumu:
 
 - **E8 (E1-D27):** cecha ukryta (0,8·z + wkład orientacji + szum, wariancja 1) przesunięta o δ i zamieniona transformacją kwantylową na wynik ze skali centylowej CKE 2026: wynik = najmniejszy wynik %, którego centyl ≥ 100·Φ(cecha + δ). δ (≈0,46–0,49) dobrane tak, by średnia = średnia Rzeszowa;
-- **oceny 2–6 (E1-D28):** cecha ukryta (`waga_zdolnosci_w_ocenach`·z, domyślnie 0,75, + orientacja + szum) przesunięta o δ i pocięta progami kształtu 5/20/35/30/10%. δ ≈ 0,67 dobiera bisekcja na stałej próbie (20 000 kandydatów, seed kalibracji 20261210) tak, by **53% kandydatów miało świadectwo z wyróżnieniem** (średnia ≥ 4,75 i zachowanie ≥ bardzo dobre, §19). Wynik: oceny 2/3/4/5/6 ≈ 1/8/25/39/27%;
+- **oceny 2–6 (E1-D28, E1-D43, E1-Z12):** cecha ukryta (`waga_zdolnosci_w_ocenach`·z, domyślnie 0,75, + orientacja + szum; rozkład normalny) + przesunięcie przedmiotu + δ, pocięta progami kształtu rozkładu. δ dobiera bisekcja na stałej próbie (20 000 kandydatów, seed kalibracji 20261210) tak, by **53% kandydatów miało świadectwo z wyróżnieniem** (średnia ≥ 4,75 i zachowanie ≥ bardzo dobre, §19). Szczegóły niżej („Rozkład ocen na świadectwie”);
 - **zachowanie (E1-Z8):** 80% co najmniej bardzo dobre (1–6: 0,5/1,5/5/13/37/43%), waga zdolności 0,6;
 - **osiągnięcia:** szansa rośnie z z; zawody „inne” (wysokie miejsce) lub konkurs kuratora (finalista/laureat, zakres tematyczny);
 - **tytuły dające pierwszeństwo (E1-D32, E1-Z9):** dokładnie 2,1% kandydatów o najwyższym „talencie” (z + szum N(0; 0,5)). 90% z nich to laureaci wojewódzkich konkursów przedmiotowych kuratora, 10% to laureaci (40%) lub finaliści olimpiad ogólnopolskich. Dziedzinę losuje się z wagami × dopasowanie do orientacji kandydata; ok. 1/3 to przedmioty E8;
@@ -108,6 +109,32 @@ Każdy kandydat ma zdolność z ~ N(0, 1) i orientację o ~ N(0, I₃). Rozkład
 | Angielski | 73 / 85 / 28 | 71,7 / 84,5 / 28,9 | 82,3 / 95 / 23,6 |
 
 Przy δ = 0 średnie wychodzą o 1–2 pkt proc. niżej niż u CKE, bo centyle są publikowane jako liczby całkowite; przy kalibracji do Rzeszowa δ to kompensuje. Korelacje E8 między przedmiotami wychodzą 0,56–0,66 (CKE ich nie publikuje; 3,6% uczniów ma 90–100% ze wszystkich trzech — znak silnej dodatniej korelacji).
+
+#### Rozkład ocen na świadectwie (E1-D43, od v0.8)
+
+**Problem.** Do v0.7 kształt rozkładu był stały (5/20/35/30/10%), a kalibracja na 53% wyróżnień przesuwała go w górę. Efekt: ok. 27% wszystkich ocen to szóstki, 74% kandydatów ma co najmniej jedną szóstkę, 40% — pięć lub więcej. Autor ocenił to jako nierealistyczne.
+
+**Dane.** Research 2026-12-10 (`agent-outputs/research/2026-12-10-rozklad-ocen-sp.md`, plus odczyt pełnych tekstów: Dołata, *Edukacja* 2024/4 — Ostrołęka, 541 ósmoklasistów, tylko średnie ocen z polskiego i matematyki; Dołata, *Edukacja* 2025/4; *Informacja o stanie realizacji zadań oświatowych w Rzeszowie 2024/25*) nie znalazł publicznych danych o rozkładzie ocen końcowych w polskiej SP ani o odsetku wyróżnień poza VULCAN. Jedyny twardy punkt to 56,1% wyróżnień wśród zakwalifikowanych w Rzeszowie (VULCAN 2026).
+
+**Dlaczego nie czysty rozkład Gaussa.** Wyróżnienia wymuszają średnią ocen ok. 4,75–4,85. Zaokrąglony symetryczny Gauss o takiej średniej daje albo dużo szóstek (σ = 1,0: 27%), albo prawie zero trójek i dwójek (σ = 0,6: 13% szóstek, 1,5% trójek, 0% dwójek). Prawdziwe oceny są asymetryczne („sufit” na 6, ogon słabszych w dół). Dlatego generator zostaje przy modelu progowym (ordered probit): cecha ma rozkład normalny, ale progi między ocenami są nierówne, ustawione z zadanego kształtu.
+
+**Parametr `oszczednosc_szostek` = t ∈ [0, 1].** Kształt = (1 − t) · szeroki {2: 5, 3: 20, 4: 35, 5: 30, 6: 10%} + t · oszczędny {2: 2, 3: 8, 4: 25, 5: 63, 6: 2%}, potem kalibracja δ. Wynik po kalibracji (seed 0):
+
+| t | 2 | 3 | 4 | 5 | 6 | Uczniowie z ≥ 1 szóstką | Szóstka z WF / polskiego / matematyki |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 (v0.3–v0.7) | 1,0% | 8,4% | 25,4% | 38,3% | 26,9% | 74% | 36% / 25% / 18% |
+| 0,25 | 1,0% | 7,6% | 23,2% | 47,4% | 20,9% | 66% | 29% / 19% / 14% |
+| 0,5 | 1,0% | 6,9% | 21,8% | 55,8% | 14,4% | 55% | 21% / 13% / 9% |
+| 0,75 | 1,1% | 6,4% | 20,9% | 63,0% | 8,6% | 40% | 14% / 8% / 5% |
+| **1 (domyślnie)** | 1,2% | 5,8% | 21,1% | 68,6% | 3,4% | 22% | 6% / 3% / 2% |
+
+Udział wyróżnień we wszystkich wariantach ok. 53%. Domyślnie t = 1 — autor ocenia wariant oszczędny jako najbliższy rzeczywistości (decyzja, nie dane). Do analizy wrażliwości: t = 0 / 0,5 / 1.
+
+**Przesunięcie wg przedmiotu (E1-Z12, założenie).** Do cechy ocen dodawane: WF, plastyka, muzyka, technika +0,3; matematyka, fizyka, chemia −0,2; pozostałe 0 (`kalibracja.PRZESUNIECIE_PRZEDMIOTU`). Kierunek to powszechne przekonanie, nie wynik badania.
+
+**Konsekwencje dla przydziału.** Szóstka = 18 pkt, piątka = 17 pkt, więc przy prawie samych piątkach punkty za oceny są mniej zróżnicowane, a remisy częstsze — rośnie znaczenie E8 i kryteriów ex-aequo. Ocena celująca z art. 44j (laureaci) jest nadawana niezależnie od t.
+
+**Sprawdzian (po silniku).** Średnie punkty przyjętych i udział wyróżnień per oddział z VULCAN — pośrednio weryfikują rozkład ocen.
 
 **Pozostałe parametry kandydatów są założeniami (E1-Z7, E1-Z8):** kształt rozkładu ocen, zachowanie, osiągnięcia, wolontariat, kryteria remisowe. Rozkładu ocen na świadectwie nie publikuje się. Jedynym pośrednim punktem odniesienia jest udział wyróżnień z VULCAN (56,1% zakwalifikowanych). Generator kalibruje się na niego, więc ten wskaźnik przestał być niezależnym sprawdzianem.
 
@@ -179,7 +206,7 @@ JSON `nabor/v1` (`src/nabor/io_json.py`; v1 = przedmioty punktowane jako listy p
 
 ## Testy
 
-`tests/test_generator.py` (25): plik premii zgodny z parametrami domyślnymi, premia zmienia tylko wnioski, popularność oddziałów vs VULCAN Spearman > 0,9; wierna kopia = 25 szkół / 111 oddziałów / 3972 miejsca niezależnie od seeda, kryteria ex-aequo z portalu, `liczba_szkol` tylko w trybie losowym; `waga_zdolnosci_w_ocenach` obniża podobieństwo rankingów; odczyt formatu v0; ocena celująca z art. 44j tylko dla tytułów wymienionych w ustawie; udział tytułów = parametr, zwolnienie z art. 44zx dokładnie dla tytułów z przedmiotów E8, posiadacze tytułów mają wyższe wyniki E8, inne zwolnienia domyślnie wyłączone i po włączeniu przechodzą walidację; walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
+`tests/test_generator.py` (28): `oszczednosc_szostek` steruje szóstkami przy stałych wyróżnieniach, zakres [0, 1], WF > historia > matematyka w szóstkach; plik premii zgodny z parametrami domyślnymi, premia zmienia tylko wnioski, popularność oddziałów vs VULCAN Spearman > 0,9; wierna kopia = 25 szkół / 111 oddziałów / 3972 miejsca niezależnie od seeda, kryteria ex-aequo z portalu, `liczba_szkol` tylko w trybie losowym; `waga_zdolnosci_w_ocenach` obniża podobieństwo rankingów; odczyt formatu v0; ocena celująca z art. 44j tylko dla tytułów wymienionych w ustawie; udział tytułów = parametr, zwolnienie z art. 44zx dokładnie dla tytułów z przedmiotów E8, posiadacze tytułów mają wyższe wyniki E8, inne zwolnienia domyślnie wyłączone i po włączeniu przechodzą walidację; walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
 
 ## Do dodania (kolejne sesje)
 

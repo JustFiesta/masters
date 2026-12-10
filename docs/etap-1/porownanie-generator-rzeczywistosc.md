@@ -2,9 +2,9 @@
 
 Plik generowany automatycznie — **nie edytować ręcznie**. Odtworzenie: `uv run python -m nabor.generator.porownanie --seedy 10`.
 
-- Data: 2026-12-10; generator v0.7; scenariusz domyślny; seedy 0–9 (10 prób). Wartość generatora = średnia z prób (w nawiasie min–max).
+- Data: 2026-12-10; generator v0.8; scenariusz domyślny; seedy 0–9 (10 prób). Wartość generatora = średnia z prób (w nawiasie min–max).
 - Rzeczywistość: VULCAN Rzeszów 2026, oddziały ogólnodostępne z miejscami (`data/zrodla/vulcan-rzeszow-stat-2024-2026.json`; filtr opisany w `generator.md`); E8: CKE 2026 kraj (źródło pierwotne) i średnie Rzeszowa (wtórne).
-- Liczby surowe: `data/porownania/generator-v0.7.json`.
+- Liczby surowe: `data/porownania/generator-v0.8.json`.
 - Historia wszystkich porównań (także wcześniejszych wersji generatora): `porownania-historia.md`.
 
 ## 1. Struktura szkół
@@ -54,7 +54,9 @@ Chętni = kandydaci, którzy wpisali oddział na dowolnej pozycji wniosku.
 | E8 matematyka: mediana | kraj 57 (Rzeszów: brak) | 72,1 (70–73) |
 | E8 jezyk_obcy: średnia | Rzeszów 82,5 (kraj 73) | 82,48 (82,2–82,9) |
 | E8 jezyk_obcy: mediana | kraj 85 (Rzeszów: brak) | 95 |
-| Świadectwa z wyróżnieniem | 56,1% zakwalifikowanych | 53,2% (52,1–54,5) kandydatów |
+| Świadectwa z wyróżnieniem | 56,1% zakwalifikowanych | 53,0% (51,6–54,3) kandydatów |
+| Oceny na świadectwie: udział 2 / 3 / 4 / 5 / 6 | brak danych (E1-Z7) | 1,2% (1,1–1,4) / 5,7% (5,5–5,9) / 20,6% (19,9–21,1) / 68,8% (68,2–69,5) / 3,6% (3,4–3,9) |
+| Kandydaci z co najmniej jedną szóstką | brak danych | 22,5% (21,1–24,3) |
 | Olimpijczycy / tytuły z pierwszeństwem (art. 132) | 2,1% zakwalifikowanych | 2,1% (2,1–2,1) kandydatów |
 | Zwolnieni z E8 (dowolna podstawa) | — | 0,7% (0,6–0,9) kandydatów |
 | Zapełnienie miejsc | 84,5% | — (wymaga silnika przydziału) |
@@ -68,8 +70,8 @@ Pary zestawów przedmiotów punktowanych w wygenerowanym naborze; **przybliżone
 | Wskaźnik | Generator |
 | --- | --- |
 | Liczba różnych zestawów | 24 |
-| Spearman: min / mediana | 0,990 (0,990–0,991) / 0,997 (0,997–0,997) |
-| Wspólna czołówka 30%: min / mediana | 94,2% (93,6–94,8) / 96,8% (96,5–97,0) |
+| Spearman: min / mediana | 0,992 (0,992–0,993) / 0,997 (0,997–0,998) |
+| Wspólna czołówka 30%: min / mediana | 96,0% (95,7–96,6) / 98,2% (97,9–98,6) |
 
 ## Jak czytać i ograniczenia
 

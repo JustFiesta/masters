@@ -35,7 +35,7 @@ from nabor.model.walidacja import daje_celujacy_44j
 from nabor.model.szkola import KRYTERIA_USTAWOWE, KryteriumExAequo, Oddzial, Szkola
 from nabor.model.wniosek import Wniosek
 
-WERSJA_GENERATORA = "0.7"
+WERSJA_GENERATORA = "0.8"
 TRYBY_SZKOL = ("rzeszow2026", "losowe")
 NAZWA_TYPU = {
     TypSzkoly.LICEUM: "Liceum Ogólnokształcące",
@@ -62,6 +62,8 @@ class ParametryScenariusza:
     seed_losowania: ziarno losowania remisów w silniku (E1-O7, E1-D31); None = równe seed.
     waga_zdolnosci_w_ocenach: jak mocno oceny z przedmiotów zależą od wspólnej zdolności (0–1, E1-D39);
         mniej = oceny ucznia bardziej zróżnicowane między przedmiotami = rankingi oddziałów mniej podobne.
+    oszczednosc_szostek: kształt rozkładu ocen (0–1, E1-D43): 0 = szeroki (ok. 27% szóstek, v0.7),
+        1 = oszczędny (ok. 3–4% szóstek, prawie same piątki); udział wyróżnień zawsze ok. 53%.
     udzial_tytulow_pierwszenstwa: odsetek kandydatów z tytułem dającym pierwszeństwo (art. 132 PO, E1-D32).
     udzial_zwolnien_innych: odsetek zwolnionych z E8 z przyczyn losowych/zdrowotnych (art. 44zw/44zz, E1-D33).
     """
@@ -81,12 +83,15 @@ class ParametryScenariusza:
     szum_preferencji: float = 0.5
     udzial_szkol_z_kryteriami_praktyki: float = K.UDZIAL_SZKOL_Z_KRYTERIAMI_PRAKTYKI
     waga_zdolnosci_w_ocenach: float = K.WAGA_ZDOLNOSCI_W_OCENACH
+    oszczednosc_szostek: float = K.OSZCZEDNOSC_SZOSTEK
     udzial_tytulow_pierwszenstwa: float = K.UDZIAL_TYTULOW_PIERWSZENSTWA
     udzial_zwolnien_innych: float = K.UDZIAL_ZWOLNIEN_INNYCH
 
     def __post_init__(self) -> None:
         if self.szkoly not in TRYBY_SZKOL:
             raise ValueError(f"szkoly: {self.szkoly!r} — dozwolone {TRYBY_SZKOL}")
+        if not 0.0 <= self.oszczednosc_szostek <= 1.0:
+            raise ValueError("oszczednosc_szostek musi być w [0, 1] (E1-D43)")
         if self.liczba_szkol is not None and self.szkoly != "losowe":
             raise ValueError("liczba_szkol działa tylko z szkoly='losowe' (E1-D40)")
 
@@ -226,10 +231,17 @@ def _cechy_swiadectwa(z, o, rng, waga_z: float = K.WAGA_ZDOLNOSCI_W_OCENACH) -> 
     return cechy_ocen, zachowanie
 
 
-def _oceny(cechy_ocen: dict, delta: float) -> dict:
-    """Oceny 2–6: cecha przesunięta o δ, pocięta progami kształtu K.ROZKLAD_OCEN."""
-    kat_ocen, progi_ocen = _progi(K.ROZKLAD_OCEN)
-    return {p: np.array(kat_ocen)[np.searchsorted(progi_ocen, c + delta)] for p, c in cechy_ocen.items()}
+def ksztalt_ocen(oszczednosc: float) -> dict[int, float]:
+    """Kształt rozkładu ocen (E1-D43): mieszanka (1 − t)·szeroki + t·oszczędny, t ∈ [0, 1]."""
+    return {o: (1 - oszczednosc) * K.ROZKLAD_OCEN_SZEROKI[o] + oszczednosc * K.ROZKLAD_OCEN_OSZCZEDNY[o]
+            for o in K.ROZKLAD_OCEN_SZEROKI}
+
+
+def _oceny(cechy_ocen: dict, delta: float, oszczednosc: float = K.OSZCZEDNOSC_SZOSTEK) -> dict:
+    """Oceny 2–6: cecha + przesunięcie przedmiotu (E1-Z12) + δ, pocięta progami kształtu (E1-D43)."""
+    kat_ocen, progi_ocen = _progi(ksztalt_ocen(oszczednosc))
+    return {p: np.array(kat_ocen)[np.searchsorted(progi_ocen, c + delta + K.PRZESUNIECIE_PRZEDMIOTU.get(p.value, 0.0))]
+            for p, c in cechy_ocen.items()}
 
 
 def _udzial_wyroznien(oceny: dict, zachowanie: np.ndarray) -> float:
@@ -240,7 +252,7 @@ def _udzial_wyroznien(oceny: dict, zachowanie: np.ndarray) -> float:
 
 
 @cache
-def _przesuniecie_ocen(waga_z: float = K.WAGA_ZDOLNOSCI_W_OCENACH) -> float:
+def _przesuniecie_ocen(waga_z: float = K.WAGA_ZDOLNOSCI_W_OCENACH, oszczednosc: float = K.OSZCZEDNOSC_SZOSTEK) -> float:
     """δ ocen (E1-D28): bisekcja na stałej próbie (K.SEED_KALIBRACJI), tak by udział wyróżnień
     = K.UDZIAL_WYROZNIEN_DOCELOWY. Jak δ dla E8 — kształt rozkładu zostaje, przesuwa się poziom."""
     rng = np.random.default_rng(K.SEED_KALIBRACJI)
@@ -249,7 +261,7 @@ def _przesuniecie_ocen(waga_z: float = K.WAGA_ZDOLNOSCI_W_OCENACH) -> float:
     lo, hi = -3.0, 3.0
     for _ in range(40):
         sr = (lo + hi) / 2
-        lo, hi = (sr, hi) if _udzial_wyroznien(_oceny(cechy_ocen, sr), zachowanie) < K.UDZIAL_WYROZNIEN_DOCELOWY else (lo, sr)
+        lo, hi = (sr, hi) if _udzial_wyroznien(_oceny(cechy_ocen, sr, oszczednosc), zachowanie) < K.UDZIAL_WYROZNIEN_DOCELOWY else (lo, sr)
     return (lo + hi) / 2
 
 
@@ -327,7 +339,7 @@ def _generuj_kandydatow(n: int, rng: np.random.Generator, p: "ParametryScenarius
         e8[przedmiot] = _kwantyl(cecha(0.8, kierunek) + delta, wyniki, centyle)
 
     cechy_ocen, zachowanie = _cechy_swiadectwa(z, o, rng, p.waga_zdolnosci_w_ocenach)
-    oceny = _oceny(cechy_ocen, _przesuniecie_ocen(p.waga_zdolnosci_w_ocenach))
+    oceny = _oceny(cechy_ocen, _przesuniecie_ocen(p.waga_zdolnosci_w_ocenach, p.oszczednosc_szostek), p.oszczednosc_szostek)
 
     logit = np.log(K.P_OSIAGNIECIE_SREDNIO / (1 - K.P_OSIAGNIECIE_SREDNIO))
     p_osiagniecia = 1 / (1 + np.exp(-(logit + 1.0 * z)))

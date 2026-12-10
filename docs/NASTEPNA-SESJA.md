@@ -16,14 +16,15 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 ## Stan na koniec sesji 2026-12-10
 
 - **Modele** (`src/nabor/model/`): kandydat, szkoła/oddział, wniosek, kontener `Nabor`; walidacja 22 reguł (`walidacja.md`, w tym art. 44j: `K_44J_BRAK_CELUJACEJ`).
+- **Generator v0.8** — rozkład ocen: parametr `oszczednosc_szostek` (0 = szeroki, 1 = oszczędny, domyślnie 1), przesunięcia przedmiotów (E1-D43, E1-Z12); research ocen bez danych (`agent-outputs/research/2026-12-10-rozklad-ocen-sp.md`). Możliwe źródło danych: wniosek o informację publiczną (KO Rzeszów / UM Rzeszów) o liczbę świadectw z wyróżnieniem.
 - **Generator v0.7** — premia za popularność oddziałów (E1-D41): popularność oddział po oddziale vs VULCAN Spearman 0,98 (P13); po zmianie parametrów preferencji przeliczyć `uv run python -m nabor.generator.kalibruj_popularnosc`.
 - **Generator v0.6** — domyślnie wierna kopia Rzeszowa 2026 (25 szkół / 111 oddziałów VULCAN, prawdziwe nazwy, kryteria ex-aequo z portalu; E1-D40, E1-Z11), tryb `losowe` jako opcja; P12: popularność oddziałów vs VULCAN Spearman 0,72.
 - **Generator v0.5** — oddziały z rzeczywistych zestawów VULCAN 2026, pozycje punktowane „max” (E1-D38), JSON `nabor/v1`; pomiar P10: rankingi oddziałów prawie wspólne (Spearman ≥ 0,99) — hipoteza do promotora.
 - **Generator v0.4** — A5: tytuły z pierwszeństwem (2,1%, 90% kuratorium / 10% olimpiady) i zwolnienia z E8 z art. 44zx (E1-D32–D34, E1-Z9); ocena celująca z art. 44j (E1-D35); P9.
 - **Generator v0.3** (`src/nabor/generator/`, opis `docs/etap-1/generator.md`): szkoły kalibrowane na VULCAN Rzeszów 2026 (E1-D24), E8 z centyli CKE (E1-D27), **oceny kalibrowane automatycznie na 53% wyróżnień** (E1-D28, E1-Z8), **losowa liczba oddziałów na szkołę we wniosku (śr. 2,3) i `waga_prestizu` 1,2** — wpisy na miejsce i popyt LO/T/BS zgodne z VULCAN (E1-D30), **osobny `seed_losowania`** (E1-D31).
 - **Porównania**: P1–P9 w `docs/etap-1/porownania-historia.md`; P8 = v0.3, P9 = v0.4. Pozostała rozbieżność: mediana chętnych na miejsce 5,8 vs 4,8 (kształt rozkładu).
-- **Testy**: 85, wszystkie przechodzą.
-- **Decyzje sesji**: E1-D28–D41, E1-Z8–Z11 w `DECYZJE.md`. Generator: A1–A5, A7, A2 zrobione; A6 po silniku (E1-D29, E1-D37).
+- **Testy**: 88, wszystkie przechodzą.
+- **Decyzje sesji**: E1-D28–D43, E1-Z8–Z12 w `DECYZJE.md`. Generator: A1–A5, A7, A2 zrobione; A6 po silniku (E1-D29, E1-D37).
 - **Git**: zmiany tej sesji niezacommitowane (kod generatora, testy, docs, `CLAUDE.md`, `data/porownania/generator-v0.3.json`).
 
 ## Do zrobienia

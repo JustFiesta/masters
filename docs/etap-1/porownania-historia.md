@@ -224,3 +224,17 @@ Kalibracja (skrypt): ocena na seedach testowych 3–5 — Spearman 0,985, Pearso
 Przy okazji (rozkład pojemności, `model-szkoly.md`): „oddział” VULCAN to grupa rekrutacyjna — 9–102 miejsc (mediana 34; 29 grup po 9–20 to części klas wielozawodowych, 20 grup po 51–102 to kilka klas). Maksimum 40 chętnych na miejsce w v0.6 brało się z małych grup, które w modelu bez premii przyciągały tylu chętnych co pełne klasy.
 
 Wniosek: popularność oddziałów w trybie wiernej kopii odpowiada VULCAN (z konstrukcji, przez dopasowanie). Niezależnym sprawdzianem modelu pozostają: kto wybiera które oddziały (poziom, profil) — do porównania z progami i średnimi przyjętych po implementacji silnika.
+
+### P14. Rozkład ocen — parametr `oszczednosc_szostek` (v0.8, 10 seedów)
+
+Zmiany od v0.7: kształt rozkładu ocen = mieszanka szeroki/oszczędny, domyślnie oszczędny (E1-D43); przesunięcia przedmiotów +0,3 (WF, plastyka, muzyka, technika) / −0,2 (matematyka, fizyka, chemia) (E1-Z12). Nowe wskaźniki raportu: udział ocen 2–6 i odsetek kandydatów z ≥ 1 szóstką.
+
+| Wskaźnik | Rzeczywistość | v0.7 | v0.8 |
+| --- | --- | --- | --- |
+| Oceny 2 / 3 / 4 / 5 / 6 | brak danych | ok. 1 / 8 / 25 / 39 / 27% | 1,2 / 5,7 / 20,6 / 68,8 / 3,6% |
+| Kandydaci z ≥ 1 szóstką | brak danych | 74,4% (seed 1) | 22,5% (21,1–24,3) |
+| Wyróżnienia | 56,1% zakwal. | 53,2% | 53,0% (51,6–54,3) |
+| Zróżnicowanie rankingów (Spearman min / mediana) | — | 0,990 / 0,997 | 0,992 / 0,997 |
+| Popularność oddziałów vs VULCAN (Spearman) | — | 0,98 | 0,98 (bez zmian; oceny nie wpływają na preferencje) |
+
+Wniosek: szóstki zredukowane bez zmiany udziału wyróżnień i popytu. Rankingi oddziałów nadal prawie wspólne. Rozkład ocen pozostaje założeniem — brak danych empirycznych (research 2026-12-10).

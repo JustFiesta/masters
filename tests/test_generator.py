@@ -267,3 +267,35 @@ def test_premie_popularnosci_odtwarzaja_vulcan_oddzial_po_oddziale():
     n = generuj(ParametryScenariusza(seed=9))
     wpisy = Counter(o for w in n.wnioski for o in w.oddzialy)
     assert _chetni_per_oddzial_vs_vulcan(n, wpisy)["spearman"] > 0.9
+
+
+def _udzial_szostek(n):
+    from nabor.model.katalogi import Ocena
+
+    oceny = [o for k in n.kandydaci for o in k.oceny.values() if isinstance(o, Ocena)]
+    return sum(o == Ocena.CELUJACY for o in oceny) / len(oceny)
+
+
+def test_oszczednosc_szostek_steruje_szostkami_przy_stalych_wyroznieniach():
+    """E1-D43: 0 = szeroki kształt (dużo szóstek), 1 = oszczędny; udział wyróżnień ok. 53% w obu."""
+    from nabor.generator.porownanie import _ma_wyroznienie
+
+    szeroki = generuj(ParametryScenariusza(seed=4, oszczednosc_szostek=0.0))
+    oszczedny = generuj(ParametryScenariusza(seed=4, oszczednosc_szostek=1.0))
+    assert _udzial_szostek(szeroki) > 0.2 and _udzial_szostek(oszczedny) < 0.08
+    for n in (szeroki, oszczedny):
+        assert abs(sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci) - 0.53) < 0.04
+
+
+def test_oszczednosc_szostek_poza_zakresem():
+    with pytest.raises(ValueError):
+        ParametryScenariusza(oszczednosc_szostek=1.5)
+
+
+def test_przedmioty_artystyczne_i_wf_maja_wiecej_szostek_niz_scisle():
+    """E1-Z12: przesunięcie cechy ocen wg przedmiotu."""
+    from nabor.model.katalogi import Ocena, Przedmiot
+
+    n = generuj(ParametryScenariusza(seed=4, oszczednosc_szostek=0.5))
+    szostki = lambda p: sum(k.oceny[p] == Ocena.CELUJACY for k in n.kandydaci)
+    assert szostki(Przedmiot.WYCHOWANIE_FIZYCZNE) > szostki(Przedmiot.HISTORIA) > szostki(Przedmiot.MATEMATYKA)

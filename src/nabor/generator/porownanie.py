@@ -21,7 +21,7 @@ import numpy as np
 from nabor.generator import kalibracja as K
 from nabor.generator import vulcan as V
 from nabor.generator.generuj import WERSJA_GENERATORA, ParametryScenariusza, generuj
-from nabor.model.katalogi import Przedmiot, PrzedmiotE8, RodzajZawodow, Tytul, TypSzkoly, Zachowanie, Zakres
+from nabor.model.katalogi import Ocena, Przedmiot, PrzedmiotE8, RodzajZawodow, Tytul, TypSzkoly, Zachowanie, Zakres
 
 REPO = Path(__file__).resolve().parents[3]
 KWANTYLE = (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1)
@@ -150,6 +150,16 @@ def wskazniki_generatora(seed: int) -> dict:
         "chetni_per_oddzial_vs_vulcan": _chetni_per_oddzial_vs_vulcan(n, wpisy),
         "zwolnieni_z_e8_wsrod_kandydatow": round(sum(bool(k.zwolnienia) for k in n.kandydaci) / len(n.kandydaci), 4),
         "wyroznienia_wsrod_kandydatow": round(sum(map(_ma_wyroznienie, n.kandydaci)) / len(n.kandydaci), 3),
+        **_rozklad_ocen(n),
+    }
+
+
+def _rozklad_ocen(n) -> dict:
+    """Rozkład wszystkich ocen ze świadectw i odsetek kandydatów z ≥ 1 szóstką (E1-D43)."""
+    oceny = [int(o) for k in n.kandydaci for o in k.oceny.values() if isinstance(o, Ocena)]
+    return {
+        "udzial_ocen": {str(o): round(oceny.count(o) / len(oceny), 3) for o in range(2, 7)},
+        "kandydaci_z_szostka": round(sum(any(o == Ocena.CELUJACY for o in k.oceny.values()) for k in n.kandydaci) / len(n.kandydaci), 3),
     }
 
 
@@ -232,6 +242,9 @@ def raport(v: dict, g: dict, seedy: list[int]) -> str:
         w.append(f"| E8 {p}: mediana | kraj {cke[klucz]['mediana']} (Rzeszów: brak) | {_f(g['e8_mediana'][p])} |")
     w.append(f"| Świadectwa z wyróżnieniem | {_pct(v['wyroznienia_wsrod_zakwalifikowanych'])} zakwalifikowanych | "
              f"{_pct(g['wyroznienia_wsrod_kandydatow'])} kandydatów |")
+    w.append("| Oceny na świadectwie: udział 2 / 3 / 4 / 5 / 6 | brak danych (E1-Z7) | "
+             + " / ".join(_pct(g["udzial_ocen"][str(o)]) for o in range(2, 7)) + " |")
+    w.append(f"| Kandydaci z co najmniej jedną szóstką | brak danych | {_pct(g['kandydaci_z_szostka'])} |")
     w.append(f"| Olimpijczycy / tytuły z pierwszeństwem (art. 132) | {_pct(v['olimpijczycy_wsrod_zakwalifikowanych'])} zakwalifikowanych | "
              f"{_pct(g['tytuly_pierwszenstwa_wsrod_kandydatow'])} kandydatów |")
     w.append(f"| Zwolnieni z E8 (dowolna podstawa) | — | {_pct(g['zwolnieni_z_e8_wsrod_kandydatow'])} kandydatów |")
