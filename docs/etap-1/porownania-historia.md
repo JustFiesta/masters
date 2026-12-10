@@ -321,3 +321,20 @@ Zmiany: cel wyróżnień 54% kandydatów (≈ 56,7% przyjętych, VULCAN 56,1%); 
 Pełny raport (wybrane): przyjęci LO / T / BS — wyróżnienia 84,3 / 24,1 / 0,6% (VULCAN 88,8 / 26,6 / 0,0), punkty 159,1 / 117,6 / 63,5 (160,1 / 116,4 / 63,1); oceny 2–6: 1,6 / 9,5 / 19,8 / 56,6 / 12,5%; z ≥ 1 szóstką 47,1%; wyróżnienia ogółem 54,6% kandydatów.
 
 Wniosek: punkty przyjętych najbliżej VULCAN do tej pory (T 117,6 vs 116,4); więcej ocen 2–4 (30%), mediana średniej 4,82. Technika −2,5 pp wyróżnień przy r = 0,8 (decyzja autora).
+
+### P20. Próba obniżenia mediany średniej ucznia do ok. 4,75 (E1-O8; seedy 5–7, mediana z 3 seedów)
+
+| Ustawienie | Mediana | Oceny 2–4 | T wyr / pkt | BS pkt | Błąd |
+| --- | --- | --- | --- | --- | --- |
+| stan E1-D50 (cel 54%) | 4,824 | 30% | 24 / 117 | 61 | 12 |
+| `waga_zdolnosci_w_ocenach` 0,8 | 4,824 | 29% | 24 / 118 | 64 | 12 |
+| główne 12/31/31/25/1 | 4,824 | 31% | 23 / 117 | 62 | 12 |
+| główne 12/31/31/25/1 + waga 0,8 | 4,824 | 30% | 24 / 118 | 65 | 13 |
+| główne 13/33/32/21/1 | 4,824 | 31% | 23 / 118 | 62 | 11 |
+| cel 53% | 4,804 | 31% | 22 / 117 | 60 | 15 |
+| cel 53% + główne 12/31/31/25/1 | 4,824 | 31% | 22 / 117 | 61 | 14 |
+| cel 52% | 4,765 | 32% | 21 / 116 | 60 | 17 |
+
+Wniosek: mediana jest „przyklejona” do wartości 82/17 = 4,824, bo średnią ≥ 4,76 (suma ≥ 81) musi mieć więcej niż połowa uczniów, dopóki wyróżnień jest ≥ ok. 53%. Więcej ocen 2–4 obniża średnie uczniów **bez** wyróżnienia (poniżej mediany) — mediany nie rusza. Parametrów nie zmieniono (E1-O8).
+
+Raport E8 a oceny (E1-D51, seed 1): średni wynik E8 rośnie z średnią ocen (np. matematyka 26% przy średniej 2–3 → 92% przy 5,5–6); korelacje E8–ocena z przedmiotu 0,53–0,58, E8–średnia 0,59–0,65.

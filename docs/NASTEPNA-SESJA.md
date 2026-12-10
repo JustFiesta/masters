@@ -16,6 +16,7 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 ## Stan na koniec sesji 2026-12-10
 
 - **Modele** (`src/nabor/model/`): kandydat, szkoła/oddział, wniosek, kontener `Nabor`; walidacja 22 reguł (`walidacja.md`, w tym art. 44j: `K_44J_BRAK_CELUJACEJ`).
+- **E1-D51 / E1-O8** — raport ocen z sekcją E8 a oceny; mediana średniej ucznia 4,82 nie spada bez obniżenia wyróżnień do ≤ 52% (decyzja autora otwarta, P20).
 - **E1-D50** — zachowanie silnie związane z ocenami (99% przy średniej ≥ 4,75), szóstki z łatwych ok. 30% na przedmiot (47% uczniów z ≥ 1 szóstką), r = 0,8, E8 nadal ze średnich Rzeszowa; cel wyróżnień 54% kandydatów ≈ 56,7% przyjętych (E1-D49). Przyjęci LO / T / BS: 84 / 24 / 0,6% wyróżnień, 159 / 118 / 63 pkt; oceny 2–6: 1,6 / 9,5 / 19,8 / 56,6 / 12,5%; mediana średniej 4,82 (P19).
 - **E1-D48** — szóstki w przedmiotach głównych ok. 9% (kształt 11/29/30/29/1); oceny 2–6 ogółem 1,2 / 8,1 / 17,9 / 55,1 / 17,8%; udział 2–4 ograniczony do ok. 27% przez 56% wyróżnień (P18).
 - **E1-D47** — szóstki z WF/plastyki/muzyki/techniki głównie u zdolniejszych (własny kształt, waga zdolności 0,9), przedmioty główne z cięższym dolnym ogonem, `waga_zdolnosci_w_ocenach` 0,85; religia pominięta (E1-Z13). Przyjęci LO / T / BS: wyróżnienia 84,9 / 26,3 / 0,4%, punkty 160 / 119 / 64 (VULCAN 89 / 27 / 0; 160 / 116 / 63). Same piątki 0,2%, z ≥ 1 szóstką 63%. Otwarte: LO −4 pp, wypełnienie miejsc.
@@ -30,7 +31,7 @@ Pracujemy krok po kroku z moją akceptacją; decyzje od razu do DECYZJE.md, plan
 - **Porównania**: P1–P9 w `docs/etap-1/porownania-historia.md`; P8 = v0.3, P9 = v0.4. Pozostała rozbieżność: mediana chętnych na miejsce 5,8 vs 4,8 (kształt rozkładu).
 - **Testy**: 92, wszystkie przechodzą.
 - **Raport ocen** — `uv run python -m nabor.generator.raport_ocen <plik.json>` lub `--seed N [--oszczednosc-szostek t] [--waga-zdolnosci-w-ocenach w]`: strona HTML z rozkładem ocen per przedmiot, średnią ucznia, liczbą szóstek/piątek, układami ocen.
-- **Decyzje sesji**: E1-D28–D50, E1-Z8–Z14 w `DECYZJE.md`. Generator: A1–A5, A7, A2 zrobione; A6 po silniku (E1-D29, E1-D37).
+- **Decyzje sesji**: E1-D28–D51, E1-Z8–Z14 w `DECYZJE.md`. Generator: A1–A5, A7, A2 zrobione; A6 po silniku (E1-D29, E1-D37).
 - **Git**: zmiany tej sesji niezacommitowane (kod generatora, testy, docs, `CLAUDE.md`, `data/porownania/generator-v0.3.json`).
 
 ## Do zrobienia

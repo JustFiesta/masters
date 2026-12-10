@@ -315,6 +315,21 @@ def test_raport_ocen_liczy_statystyki_i_buduje_strone():
     assert html.startswith("<!DOCTYPE html>") and "Rozkład ocen w przedmiotach" in html
 
 
+def test_raport_ocen_porownuje_e8_ze_srednia_ocen():
+    from nabor.generator.raport_ocen import statystyki, strona, tekst
+
+    s = statystyki(generuj(MALY))
+    assert len(s["e8"]) == 3
+    for pe, d in s["e8"].items():
+        assert 0 <= d["min"] <= d["q1"] <= d["mediana"] <= d["q3"] <= d["max"] <= 100
+        assert "srednia" in d["kraj"] and d["rzeszow_srednia"] > 0
+        # wyższa średnia ocen → wyższy średni wynik E8 (skrajne koszyki z danymi)
+        wart = [v for v, n in s["e8_wg_sredniej"][pe] if v is not None and n >= 5]
+        assert wart[-1] > wart[0]
+        assert s["e8_korelacje"][pe]["srednia_ocen"] > 0.3
+    assert "Egzamin ósmoklasisty a oceny" in strona(s, "t", "o") and "wg średniej ocen ucznia" in tekst(s)
+
+
 def test_zgodnosc_ocen_z_e8_przesuwa_wyroznienia_do_technikow():
     """E1-D44: słabszy związek ocen z E8 → więcej wyróżnień wśród przyjętych do techników (przybliżony
     przydział); udział wyróżnień ogółem bez zmian; r = 1 odtwarza v0.8 (ten sam strumień losowy)."""
