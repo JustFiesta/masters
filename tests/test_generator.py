@@ -51,6 +51,19 @@ def test_zapis_i_odczyt_json_nie_zmienia_naboru(nabor, tmp_path):
     assert nabor_ze_slownika(nabor_do_slownika(nabor)) == nabor
 
 
+def test_odczyt_formatu_v0_z_pojedynczymi_przedmiotami(nabor):
+    """Format v0 zapisywał przedmioty punktowane jako 2 nazwy — odczyt daje pozycje jednoelementowe."""
+    from dataclasses import replace
+
+    pojedyncze = replace(nabor, oddzialy=tuple(
+        replace(o, przedmioty_punktowane=tuple(poz[:1] for poz in o.przedmioty_punktowane)) for o in nabor.oddzialy))
+    d = nabor_do_slownika(pojedyncze)
+    d["format"] = "nabor/v0"
+    for o in d["oddzialy"]:
+        o["przedmioty_punktowane"] = [pozycja[0] for pozycja in o["przedmioty_punktowane"]]
+    assert nabor_ze_slownika(d) == pojedyncze
+
+
 def test_odczyt_odrzuca_nieznany_format(nabor):
     d = nabor_do_slownika(nabor) | {"format": "inny/v9"}
     with pytest.raises(ValueError):

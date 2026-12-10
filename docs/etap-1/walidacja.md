@@ -12,7 +12,7 @@ Opis reguł walidacji danych naboru i sposobu uruchamiania testów. Decyzja: E1-
 | Model | Reguła |
 | --- | --- |
 | `Kandydat` | wynik E8 to liczba całkowita 0–100 |
-| `Oddzial` | pojemność > 0 |
+| `Oddzial` | pojemność > 0; dokładnie 2 niepuste pozycje punktowane |
 | `Wniosek` | wersja ≥ 1 |
 | `ParametryNaboru` | `max_szkol` ≥ 1; `max_oddzialow_w_szkole` ≥ 1 albo brak limitu |
 
@@ -27,7 +27,7 @@ Opis reguł walidacji danych naboru i sposobu uruchamiania testów. Decyzja: E1-
 | `K_ZWOLNIENIE_BEZ_TYTULU` | zwolnienie z art. 44zx wymaga tytułu z tego przedmiotu (laureat/finalista olimpiady albo laureat konkursu przedmiotowego kuratora) | art. 44zx uso; E1-D4 |
 | `K_44J_BRAK_CELUJACEJ` | laureat konkursu przedmiotowego kuratora (woj./ponadwoj.) oraz laureat/finalista olimpiady ogólnopolskiej ma ocenę celującą z przedmiotu tytułu | art. 44j uso; E1-D35 |
 | `K_OSIAGNIECIE_NIESPOJNE` | olimpiada: szczebel krajowy, laureat/finalista, z dziedziną; konkurs kuratora: wojewódzki albo ponadwojewódzki | rozp. 464 §6; art. 132 PO |
-| `O_PRZEDMIOTY` | 2 różne przedmioty punktowane, bez polskiego i matematyki | art. 134 ust. 2 pkt 2 PO |
+| `O_PRZEDMIOTY` | 2 pozycje punktowane, rozłączne, bez powtórzeń, bez polskiego i matematyki (pozycja może mieć kilka przedmiotów — „max”) | art. 134 ust. 2 pkt 2 PO; E1-D38 |
 | `O_KRYTERIUM` | przedmiot podaje się tylko w kryterium „ocena z przedmiotu” | E1-D20 |
 | `O_KRYTERIUM_DUPLIKAT` | kryterium ex-aequo nie powtarza się | E1-D20 |
 | `N_ID_DUPLIKAT` | unikalne id szkół, oddziałów, kandydatów | E1-D10 |

@@ -13,6 +13,7 @@ from statistics import NormalDist
 import numpy as np
 
 from nabor.generator import kalibracja as K
+from nabor.generator import vulcan as V
 from nabor.model.kandydat import Kandydat, Osiagniecie, Zwolnienie
 from nabor.model.katalogi import (
     KryteriumRemisowe,
@@ -33,7 +34,7 @@ from nabor.model.walidacja import daje_celujacy_44j
 from nabor.model.szkola import KRYTERIA_USTAWOWE, KryteriumExAequo, Oddzial, Szkola
 from nabor.model.wniosek import Wniosek
 
-WERSJA_GENERATORA = "0.4"
+WERSJA_GENERATORA = "0.5"
 NAZWA_TYPU = {
     TypSzkoly.LICEUM: "Liceum Ogólnokształcące",
     TypSzkoly.TECHNIKUM: "Technikum",
@@ -118,22 +119,22 @@ def _generuj_szkoly(p: ParametryScenariusza, rng: np.random.Generator, ukryte: _
                 if rng.random() < 0.5:
                     kryteria += (KryteriumExAequo(RodzajKryteriumExAequo.OCENA_Z_PRZEDMIOTU, Przedmiot.MATEMATYKA),)
 
-            profile = K.PROFILE[typ]
+            # Profil, przedmioty punktowane i orientacja: rzeczywiste oddziały VULCAN 2026 tego typu (E1-D38).
+            pula = [od for od in V.oddzialy() if od.typ is typ]
             k = int(rng.choice(K.ODDZIALY_NA_SZKOLE[typ]))
-            kolejnosc = [int(i) for i in rng.permutation(len(profile))]
+            kolejnosc = [int(i) for i in rng.permutation(len(pula))]
             for j in range(k):
-                nazwa, orientacja, przedmioty = profile[kolejnosc[j % len(profile)]]
+                wzor = pula[kolejnosc[j % len(pula)]]
                 oid = f"{sid}-{chr(ord('a') + j)}"
                 oddzialy.append(Oddzial(
                     id=oid,
                     szkola_id=sid,
-                    profil=nazwa,
+                    profil=wzor.profil,
                     pojemnosc=int(_losuj_z_wagami(rng, K.POJEMNOSCI[typ])),
-                    przedmioty_punktowane=przedmioty,
+                    przedmioty_punktowane=wzor.przedmioty_punktowane,
                     kryteria_ex_aequo=kryteria,
                 ))
-                wektor = np.array(orientacja, dtype=float)
-                ukryte.orientacja_oddzialu[oid] = wektor / (np.linalg.norm(wektor) or 1.0)
+                ukryte.orientacja_oddzialu[oid] = V.orientacja(wzor, K.ORIENTACJA_PRZEDMIOTU)
     return szkoly, oddzialy
 
 

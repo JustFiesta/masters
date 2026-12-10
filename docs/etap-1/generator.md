@@ -1,8 +1,8 @@
 # Generator syntetycznego naboru
 
-Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D35, założenia E1-Z7–Z9 w [`../DECYZJE.md`](../DECYZJE.md).
+Żywy dokument: **aktualizować przy każdej zmianie generatora**. Kod: `src/nabor/generator/`, kalibracja: `src/nabor/generator/kalibracja.py`. Decyzje: E1-D13, E1-D23–D38, założenia E1-Z7–Z10 w [`../DECYZJE.md`](../DECYZJE.md).
 
-Stan: **v0.4 (2026-12-10)**: generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły); tytuły dające pierwszeństwo (2,1%) i zwolnienia z E8.
+Stan: **v0.5 (2026-12-10)**: oddziały (profil, przedmioty punktowane z regułą „max”) losowane z rzeczywistych oddziałów VULCAN 2026; generator jednej rundy głównej; E8 z centyli CKE; oceny kalibrowane na udział wyróżnień; popyt skalibrowany na VULCAN (wpisy na miejsce, chętni wg typu szkoły); tytuły dające pierwszeństwo (2,1%) i zwolnienia z E8.
 
 ## Uruchomienie
 
@@ -43,7 +43,7 @@ Wartości kalibracyjne (pojemności, prestiż, rozkłady ocen itd.) nie są para
 ## Przepływ
 
 ```text
-ParametryScenariusza ─► 1. szkoły i oddziały ─► 2. kandydaci ─► 3. wnioski ─► Nabor ─► JSON (nabor/v0)
+ParametryScenariusza ─► 1. szkoły i oddziały ─► 2. kandydaci ─► 3. wnioski ─► Nabor ─► JSON (nabor/v1)
 ```
 
 Cechy ukryte (prestiż szkoły, orientacja oddziału, zdolność i orientacja kandydata) służą tylko generatorowi i nie trafiają do `Nabor` (E1-D9).
@@ -76,7 +76,7 @@ Ograniczenia: moduł obejmuje szkoły uczestniczące w naborze elektronicznym w 
 | Prestiż szkoły | średnia punktów przyjętych: LO 83–175, T 93–143, BS 51–67 | wartość z listy dla typu + szum N(0, 5) |
 | Kryteria ex-aequo | ok. 1/3 szkół dopisuje kryteria spoza ustawy | ustawowe; z p = 0,35 dodane suma % E8 (+ ocena z matematyki) |
 
-Profil oddziału losowany z małej tabeli per typ (np. mat-inf, biol-chem, technik informatyk, kucharz); profil wyznacza 2 przedmioty punktowane i orientację (ścisła / przyrodnicza / humanistyczna).
+**Profil i przedmioty punktowane (E1-D38, od v0.5):** każdy oddział szkoły dostaje wzór z rzeczywistych oddziałów VULCAN 2026 tego samego typu (losowanie bez powtórzeń w obrębie szkoły; `src/nabor/generator/vulcan.py`): nazwę profilu (rozszerzenia w LO, zawód w T/BS) i dokładny zestaw przedmiotów punktowanych, także z regułą „max(…)” i „język obcy — najwyższa ocena”. Orientacja oddziału (ścisła / przyrodnicza / humanistyczna) = średnia orientacji rozszerzeń i przedmiotów punktowanych bez języków. Pojemność nadal z rozkładu dla typu. Wcześniej (do v0.4) była to ręczna tabela 6–7 profili na typ.
 
 ### 2. Kandydaci — spójność przez cechy ukryte (E1-D13, E1-D25)
 
@@ -136,11 +136,11 @@ Kandydat wybiera 3 szkoły o najwyższej użyteczności (`max_szkol`), w każdej
 
 ### Format wyjścia (E1-D23)
 
-JSON `nabor/v0` (`src/nabor/io_json.py`): `format`, `meta` (wersja generatora, parametry scenariusza), `parametry`, `szkoly`, `oddzialy`, `kandydaci`, `wnioski`; enumy jako tekst, daty ISO 8601. `wczytaj()` odtwarza identyczny `Nabor` (test). Docelowy kontrakt dla silników w kontenerach (JSON Schema albo protobuf) — przy architekturze.
+JSON `nabor/v1` (`src/nabor/io_json.py`; v1 = przedmioty punktowane jako listy przedmiotów, E1-D38; odczyt obsługuje też `nabor/v0`): `format`, `meta` (wersja generatora, parametry scenariusza), `parametry`, `szkoly`, `oddzialy`, `kandydaci`, `wnioski`; enumy jako tekst, daty ISO 8601. `wczytaj()` odtwarza identyczny `Nabor` (test). Docelowy kontrakt dla silników w kontenerach (JSON Schema albo protobuf) — przy architekturze.
 
 ## Testy
 
-`tests/test_generator.py` (17): ocena celująca z art. 44j tylko dla tytułów wymienionych w ustawie; udział tytułów = parametr, zwolnienie z art. 44zx dokładnie dla tytułów z przedmiotów E8, posiadacze tytułów mają wyższe wyniki E8, inne zwolnienia domyślnie wyłączone i po włączeniu przechodzą walidację; walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
+`tests/test_generator.py` (18): odczyt formatu v0; ocena celująca z art. 44j tylko dla tytułów wymienionych w ustawie; udział tytułów = parametr, zwolnienie z art. 44zx dokładnie dla tytułów z przedmiotów E8, posiadacze tytułów mają wyższe wyniki E8, inne zwolnienia domyślnie wyłączone i po włączeniu przechodzą walidację; walidacja bez błędów, determinizm seeda, liczba kandydatów, limit szkół we wniosku, zapis i odczyt JSON, odrzucenie nieznanego formatu, chętni na miejsce wg typu szkoły w granicach ±35% od VULCAN (zastąpił test „popyt proporcjonalny do miejsc” z v0.1, który przeczył danym VULCAN), transformacja kwantylowa odtwarza krajowe średnie i mediany CKE, udział wyróżnień 53% ± 3 pp, `seed_losowania` nie zmienia naboru.
 
 ## Do dodania (kolejne sesje)
 
@@ -150,11 +150,11 @@ JSON `nabor/v0` (`src/nabor/io_json.py`): `format`, `meta` (wersja generatora, p
 | 2 | ~~Kalibracja na liczbie chętnych na miejsce~~ (v0.3: wpisy na miejsce i popyt wg typu, E1-D30). Pozostaje: mediana chętnych 5,8 vs 4,8 (kształt rozkładu) i kalibracja na progach (po silniku) | weryfikacja modelu preferencji |
 | 2a | ~~Rozkład ocen za niski~~ (v0.3: auto-kalibracja na 53% wyróżnień, E1-D28) | — |
 | 2b | ~~Osobny seed losowania remisów~~ (v0.3, E1-D31) | — |
-| 2c | Tryb „wierna kopia Rzeszowa 2026” jako domyślny; losowanie szkół jako opcja | E1-D29; po A5–A7 |
+| 2c | Tryb „wierna kopia Rzeszowa 2026” jako domyślny; losowanie szkół jako opcja | E1-D29; po A7 |
 | 3 | ~~Olimpiady, laureaci i zwolnienia z E8~~ (v0.4, E1-D32–D34, E1-Z9). Ocena celująca z art. 44j — zrobione (E1-D35). Pozostaje: podział tytułów per przedmiot z PDF kuratorium (`podsumowanie-konkursow_2025_2026.pdf`) | pierwszeństwo laureatów |
-| 4 | Wersje wniosku i runda uzupełniająca | E1-D18 |
-| 5 | Strategia kandydata (wniosek dopasowany do szans, progi z lat poprzednich) | E1-D18; progi w trakcie naboru nieznane |
-| 6 | Heterogeniczność rankingów jako jawny parametr | E1-D12; bez niej DA, TTC i SD dają ten sam wynik |
-| 7 | Więcej profili i zestawów przedmiotów punktowanych (np. „max(biologia, chemia)” jak w Rzeszowie) | realizm rankingów |
+| 4 | Wersje wniosku i runda uzupełniająca — **po silniku** (E1-D37); przyjęci w rundzie głównej nie biorą udziału w uzupełniającej (E1-D36) | E1-D18 |
+| 5 | Strategia kandydata: wersja 2 wniosku po wynikach E8 na podstawie progów VULCAN 2024–2025 (E1-D37) — po module reguł | E1-D18; progi w trakcie naboru nieznane |
+| 6 | Heterogeniczność rankingów jako jawny parametr — pomiar zrobiony (P10: na rzeczywistych zestawach Spearman ≥ 0,99, nawet przy ocenach niezależnych od zdolności ≥ 0,95); wybór pokrętła czeka na decyzję autora | E1-D12, E1-D38; bez zróżnicowania DA, TTC i SD dają ten sam wynik |
+| 7 | ~~Więcej profili i zestawów przedmiotów punktowanych~~ (v0.5: rzeczywiste oddziały VULCAN z regułą „max”, E1-D38) | realizm rankingów |
 | 8 | Scenariusze specjalne (ręcznie budowane sytuacje, skalowanie do dużych N) | eksperymenty |
 | 9 | Docelowy kontrakt danych i uruchamianie w kontenerze | E1-D23 |

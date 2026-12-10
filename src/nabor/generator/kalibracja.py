@@ -46,32 +46,9 @@ CHETNI_NA_MIEJSCE_WG_TYPU_2026 = {"liceum_ogolnoksztalcace": 8.86, "technikum": 
 UDZIAL_SZKOL_Z_KRYTERIAMI_PRAKTYKI = 0.35
 
 # --- Profile oddziałów ---------------------------------------------------------
-# Orientacja profilu: wektor (ścisła, przyrodnicza, humanistyczna). Przedmioty punktowane
-# wzorowane na najczęstszych zestawach z Rzeszowa 2026 (j. obcy + informatyka/geografia/biologia…).
-
-PROFILE: dict[TypSzkoly, list[tuple[str, tuple[float, float, float], tuple[Przedmiot, Przedmiot]]]] = {
-    TypSzkoly.LICEUM: [
-        ("mat-inf", (1, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.INFORMATYKA)),
-        ("mat-fiz", (1, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.FIZYKA)),
-        ("biol-chem", (0, 1, 0), (Przedmiot.BIOLOGIA, Przedmiot.CHEMIA)),
-        ("geo-ang", (0, 0.6, 0.4), (Przedmiot.JEZYK_OBCY, Przedmiot.GEOGRAFIA)),
-        ("hist-pol", (0, 0, 1), (Przedmiot.JEZYK_OBCY, Przedmiot.HISTORIA)),
-        ("hum-wos", (0, 0, 1), (Przedmiot.HISTORIA, Przedmiot.WOS)),
-    ],
-    TypSzkoly.TECHNIKUM: [
-        ("technik informatyk", (1, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.INFORMATYKA)),
-        ("technik elektronik", (1, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.FIZYKA)),
-        ("technik mechanik", (0.7, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.TECHNIKA)),
-        ("technik weterynarii", (0, 1, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.BIOLOGIA)),
-        ("technik logistyk", (0.3, 0.3, 0.3), (Przedmiot.JEZYK_OBCY, Przedmiot.GEOGRAFIA)),
-        ("technik ekonomista", (0.5, 0, 0.5), (Przedmiot.JEZYK_OBCY, Przedmiot.GEOGRAFIA)),
-    ],
-    TypSzkoly.BRANZOWA_I_STOPNIA: [
-        ("mechanik pojazdów", (0.5, 0, 0), (Przedmiot.JEZYK_OBCY, Przedmiot.TECHNIKA)),
-        ("kucharz", (0, 0.3, 0.3), (Przedmiot.JEZYK_OBCY, Przedmiot.GEOGRAFIA)),
-        ("fryzjer", (0, 0, 0.5), (Przedmiot.JEZYK_OBCY, Przedmiot.PLASTYKA)),
-    ],
-}
+# Profile, przedmioty punktowane i orientację oddziałów generator bierze z rzeczywistych oddziałów
+# VULCAN 2026 (src/nabor/generator/vulcan.py, E1-D38). Orientacja = wektor (ścisła, przyrodnicza,
+# humanistyczna) uśredniony z rozszerzeń i przedmiotów punktowanych.
 
 # Orientacja przedmiotów ze świadectwa (ta sama przestrzeń co profile).
 ORIENTACJA_PRZEDMIOTU: dict[Przedmiot, tuple[float, float, float]] = {

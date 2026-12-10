@@ -28,12 +28,14 @@ Nie są polami modelu:
 | `profil` | tekst (np. „mat-fiz”, „technik informatyk”) | ustala dyrektor; nie jest kategorią prawną | analiza wyników w podgrupach; nie wpływa na przydział (E1-D11) |
 | `pojemnosc` | liczba całkowita > 0 | PO nie określa liczby miejsc w oddziale; podaje ją regulamin szkoły (np. regulamin I LO, pkt IV.13 — [WTÓRNE], etap-0-wyniki §1) | liczba miejsc; stała w trakcie naboru (E1-O4) |
 | `kryteria_ex_aequo` | lista `KryteriumExAequo` (domyślnie: lista ustawowa) | art. 134 ust. 3–4 PO; konfiguracja oddziałów w VULCAN (portal `rzeszowprojekt.edu.com.pl`) | rozstrzyganie remisów punktowych w tym oddziale (E1-D20); patrz niżej |
-| `przedmioty_punktowane` | dokładnie 2 przedmioty | art. 134 ust. 2 pkt 2 PO („do danego oddziału tej szkoły”); dyrektor ogłasza je do końca lutego (art. 154 ust. 4 pkt 3 PO); rozp. 464 §4 | punkty za oceny są liczone per oddział; źródło zróżnicowania rankingów między oddziałami (E1-D12) |
+| `przedmioty_punktowane` | dokładnie 2 pozycje; pozycja = 1 lub więcej przedmiotów, liczy się najlepsza ocena (E1-D38) | art. 134 ust. 2 pkt 2 PO („do danego oddziału tej szkoły”); dyrektor ogłasza je do końca lutego (art. 154 ust. 4 pkt 3 PO); rozp. 464 §4 | punkty za oceny są liczone per oddział; źródło zróżnicowania rankingów między oddziałami (E1-D12) |
 
 Przedmioty punktowane:
 - polski i matematyka liczą się zawsze i **nie są** wpisywane do pola;
 - oba przedmioty pochodzą z puli obowiązkowych zajęć SP (słownik `Przedmiot`, 17 pozycji; bez edukacji zdrowotnej i religii/etyki — E1-O5);
-- muszą być różne od siebie oraz od polskiego i matematyki — sprawdzi to walidacja (E1-D8).
+- muszą być różne od siebie oraz od polskiego i matematyki — sprawdzi to walidacja (E1-D8);
+- **pozycja „max”** (E1-D38, E1-Z10): pozycja może wymieniać kilka przedmiotów — liczy się najlepsza ocena z nich, np. `(BIOLOGIA, CHEMIA)` = „max(biologia, chemia)”; „język obcy — najwyższa ocena” = `(JEZYK_OBCY, DRUGI_JEZYK_OBCY)`. Tak robi 23 ze 111 oddziałów w VULCAN 2026, a 80 ze 111 punktuje „najwyższą ocenę z języka obcego”. Pozycje są rozłączne. Pojedynczy przedmiot konstruktor zamienia na pozycję jednoelementową;
+- w Rzeszowie 2026 ten sam profil ma w różnych szkołach różne przedmioty (np. mat-fiz-ang: fizyka, informatyka albo max(fizyka, informatyka)); prawie każdy oddział punktuje język obcy, więc oddziały różnią się zwykle **jednym** przedmiotem.
 
 ## Kryteria ex-aequo
 
@@ -56,6 +58,8 @@ Domyślna lista `KRYTERIA_USTAWOWE` zawiera tylko etapy 2–3 (wariant „tylko 
 Szkola(id="s1", nazwa="I LO", typ=TypSzkoly.LICEUM)
 Oddzial(id="s1-a", szkola_id="s1", profil="mat-fiz", pojemnosc=32,
         przedmioty_punktowane=(Przedmiot.FIZYKA, Przedmiot.JEZYK_OBCY))
+Oddzial(id="s1-b", szkola_id="s1", profil="biol-chem-ang", pojemnosc=34,
+        przedmioty_punktowane=((Przedmiot.JEZYK_OBCY, Przedmiot.DRUGI_JEZYK_OBCY), (Przedmiot.BIOLOGIA, Przedmiot.CHEMIA)))
 ```
 
 Kandydat do oddziału `s1-a` dostaje punkty za oceny z polskiego, matematyki, fizyki i języka obcego. Ten sam kandydat w oddziale biol-chem (biologia, chemia) może mieć inny wynik — dlatego ranking jest liczony per oddział.

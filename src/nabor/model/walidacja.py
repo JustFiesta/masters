@@ -120,9 +120,9 @@ def waliduj_kandydata(k: Kandydat) -> list[Blad]:
 
 def waliduj_oddzial(o: Oddzial) -> list[Blad]:
     bledy: list[Blad] = []
-    p1, p2 = o.przedmioty_punktowane
-    if p1 is p2 or {p1, p2} & PRZEDMIOTY_ZAWSZE_PUNKTOWANE:
-        bledy.append(Blad("O_PRZEDMIOTY", o.id, "przedmioty punktowane: 2 różne, bez polskiego i matematyki (art. 134 ust. 2 pkt 2)"))
+    wszystkie = [p for pozycja in o.przedmioty_punktowane for p in pozycja]
+    if len(set(wszystkie)) != len(wszystkie) or set(wszystkie) & PRZEDMIOTY_ZAWSZE_PUNKTOWANE:
+        bledy.append(Blad("O_PRZEDMIOTY", o.id, "pozycje punktowane: rozłączne, bez powtórzeń, bez polskiego i matematyki (art. 134 ust. 2 pkt 2; E1-D38)"))
 
     for kr in o.kryteria_ex_aequo:
         z_przedmiotem = kr.rodzaj is RodzajKryteriumExAequo.OCENA_Z_PRZEDMIOTU

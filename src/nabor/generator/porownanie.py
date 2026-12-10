@@ -19,18 +19,13 @@ from pathlib import Path
 import numpy as np
 
 from nabor.generator import kalibracja as K
+from nabor.generator import vulcan as V
 from nabor.generator.generuj import WERSJA_GENERATORA, ParametryScenariusza, generuj
 from nabor.model.katalogi import PrzedmiotE8, RodzajZawodow, Tytul, TypSzkoly, Zachowanie, Zakres
 
 REPO = Path(__file__).resolve().parents[3]
-VULCAN = REPO / "data" / "zrodla" / "vulcan-rzeszow-stat-2024-2026.json"
 KWANTYLE = (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1)
-TYPY = {"liceum": TypSzkoly.LICEUM, "technikum": TypSzkoly.TECHNIKUM, "branżowa": TypSzkoly.BRANZOWA_I_STOPNIA}
-
-
-def _typ_z_nazwy(nazwa: str) -> TypSzkoly:
-    n = nazwa.lower()
-    return next(t for klucz, t in TYPY.items() if klucz in n)
+_typ_z_nazwy = V.typ_z_nazwy
 
 
 def _kw(x) -> list[float]:
@@ -38,8 +33,7 @@ def _kw(x) -> list[float]:
 
 
 def wskazniki_vulcan(rok: int = 2026) -> dict:
-    rekordy = [r for r in json.loads(VULCAN.read_text(encoding="utf-8"))
-               if r["_year"] == rok and r["specificType"] == "GENERAL_AVAILABILITY" and r["numberOfOfferedPlaces"]]
+    rekordy = V.rekordy(rok)
     miejsca = sum(r["numberOfOfferedPlaces"] for r in rekordy)
     zakwal = sum(r["qualifiedCandidatesCount"] for r in rekordy)
     chetni = [r["numberOfCandidatesTakingPartInQualifications"] / r["numberOfOfferedPlaces"] for r in rekordy]

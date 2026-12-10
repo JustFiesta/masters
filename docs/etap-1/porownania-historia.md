@@ -152,3 +152,23 @@ Punkt odniesienia z researchu (`agent-outputs/research/2026-12-10-laureaci-olimp
 Wniosek: udział tytułów odpowiada VULCAN z konstrukcji (parametr). Średnie E8 liczone tylko z wyników pisanych (zwolnieni pominięci, jak u CKE — założenie) nie zmieniły się. Właściwy sprawdzian pierwszeństwa będzie możliwy po implementacji silnika i modułu reguł.
 
 Uzupełnienie P9 (po E1-D35, ocena celująca z art. 44j): wskaźniki bez zmian — wyróżnienia 53,3% (52,0–55,1), tytuły 2,1%. Posiadacze tytułów to kandydaci o najwyższej zdolności, więc ocena 6 z przedmiotu tytułu prawie nie zmienia udziału wyróżnień.
+
+### P10. Rzeczywiste zestawy przedmiotów punktowanych i zróżnicowanie rankingów (v0.5)
+
+Zmiany od v0.4: oddziały (profil, przedmioty punktowane, w tym „max(…)” i „język obcy — najwyższa ocena”) losowane z rzeczywistych oddziałów VULCAN 2026 (E1-D38); orientacja oddziału liczona z rozszerzeń i przedmiotów.
+
+**Dane VULCAN 2026 (`scoredSubjects`, 111 oddziałów):** ok. 27 różnych zestawów 2 dodatkowych pozycji (33 z rozróżnieniem kolejności, 24 różne jako zbiory po zamianie nazw na model); 80 oddziałów punktuje „najwyższą ocenę z języka obcego”, 29 „język angielski”; 23 stosują `max(…)`. Ten sam profil (zestaw rozszerzeń) ma w różnych szkołach różne przedmioty.
+
+**Kalibracja po zmianie (10 seedów):** wpisy na miejsce 5,95 (VULCAN 6,07); chętni na miejsce LO / T / BS 8,07 / 4,78 / 1,25 (VULCAN 8,86 / 3,9 / 1,63); mediana chętnych 6,09 (v0.4: 5,79; VULCAN 4,76); wyróżnienia 53,4%. Popyt nieco przesunął się do techników — do obserwacji, bez rekalibracji.
+
+**Zróżnicowanie rankingów** — przybliżone punkty (E8 × 0,35/0,35/0,3; oceny wg §4: 6→18, 5→17, 4→14, 3→8, 2→2 za polski, matematykę i 2 pozycje z „max”; wyróżnienie +7; wolontariat +3; bez osiągnięć i pierwszeństwa), seed 0, wszystkie pary 24 rzeczywistych zestawów:
+
+| Powiązanie ocen ze zdolnością | Spearman min / mediana | Wspólna czołówka 30% min / mediana |
+| --- | --- | --- |
+| 0,75 (generator) | 0,990 / 0,997 | 95% / 97% |
+| 0,3 | 0,971 / 0,989 | 90% / 94% |
+| 0 (oceny niezależne od zdolności) | 0,953 / 0,983 | 87% / 92% |
+
+Dla porównania na profilach v0.4 (ręczna tabela, 9 zestawów): 0,990 / 0,996 i czołówka 95%.
+
+Wniosek (eksploracyjny, na przybliżonych punktach): w granicach przepisów rankingi oddziałów w Rzeszowie są prawie wspólne — różnią się jedną pozycją z ocen (ok. 18 z 200 pkt), a E8, polski, matematyka i zwykle język są wspólne. **Hipoteza do omówienia z promotorem:** przypadki „słabszy dostał lepszą szkołę” wynikają raczej z pierwszeństwa laureatów, limitu 3 szkół i układania list, mechanizmu innego niż DA lub rundy uzupełniającej / potwierdzania woli niż ze zróżnicowania rankingów. Pomiar do powtórzenia po module reguł (dokładne punkty, osiągnięcia, pierwszeństwo, remisy).

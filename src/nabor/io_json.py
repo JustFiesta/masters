@@ -30,7 +30,8 @@ from nabor.model.nabor import Nabor, ParametryNaboru
 from nabor.model.szkola import KryteriumExAequo, Oddzial, Szkola
 from nabor.model.wniosek import Wniosek
 
-FORMAT = "nabor/v0"
+FORMAT = "nabor/v1"
+FORMATY_ODCZYTU = ("nabor/v0", FORMAT)  # v1: pozycje punktowane jako listy przedmiotów (E1-D38)
 
 
 def _wpis(w) -> int | str:
@@ -53,7 +54,7 @@ def nabor_do_slownika(nabor: Nabor, meta: dict | None = None) -> dict:
                 "szkola_id": o.szkola_id,
                 "profil": o.profil,
                 "pojemnosc": o.pojemnosc,
-                "przedmioty_punktowane": [p.value for p in o.przedmioty_punktowane],
+                "przedmioty_punktowane": [[p.value for p in pozycja] for pozycja in o.przedmioty_punktowane],
                 "kryteria_ex_aequo": [
                     {"rodzaj": k.rodzaj.value, "przedmiot": k.przedmiot.value if k.przedmiot else None}
                     for k in o.kryteria_ex_aequo
@@ -107,8 +108,8 @@ def _opcj(enum, wartosc):
 
 
 def nabor_ze_slownika(d: dict) -> Nabor:
-    if d.get("format") != FORMAT:
-        raise ValueError(f"nieobsługiwany format: {d.get('format')!r} (oczekiwano {FORMAT})")
+    if d.get("format") not in FORMATY_ODCZYTU:
+        raise ValueError(f"nieobsługiwany format: {d.get('format')!r} (obsługiwane: {', '.join(FORMATY_ODCZYTU)})")
     return Nabor(
         szkoly=tuple(Szkola(s["id"], s["nazwa"], TypSzkoly(s["typ"])) for s in d["szkoly"]),
         oddzialy=tuple(
@@ -117,7 +118,10 @@ def nabor_ze_slownika(d: dict) -> Nabor:
                 szkola_id=o["szkola_id"],
                 profil=o["profil"],
                 pojemnosc=o["pojemnosc"],
-                przedmioty_punktowane=tuple(Przedmiot(p) for p in o["przedmioty_punktowane"]),
+                przedmioty_punktowane=tuple(
+                    (Przedmiot(p),) if isinstance(p, str) else tuple(Przedmiot(x) for x in p)
+                    for p in o["przedmioty_punktowane"]
+                ),
                 kryteria_ex_aequo=tuple(
                     KryteriumExAequo(RodzajKryteriumExAequo(k["rodzaj"]), _opcj(Przedmiot, k["przedmiot"]))
                     for k in o["kryteria_ex_aequo"]

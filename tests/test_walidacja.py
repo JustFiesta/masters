@@ -162,6 +162,33 @@ def test_zle_przedmioty_punktowane(przedmioty):
     assert kody(waliduj_oddzial(oddzial("s1-a", "s1", przedmioty_punktowane=przedmioty))) == ["O_PRZEDMIOTY"]
 
 
+def test_pozycja_max_i_najwyzsza_ocena_z_jezyka_poprawne():
+    """E1-D38: „język obcy — najwyższa ocena” i max(biologia, chemia) — praktyka Rzeszowa."""
+    od = oddzial("s1-a", "s1", przedmioty_punktowane=(
+        (Przedmiot.JEZYK_OBCY, Przedmiot.DRUGI_JEZYK_OBCY), (Przedmiot.BIOLOGIA, Przedmiot.CHEMIA)))
+    assert waliduj_oddzial(od) == []
+    assert od.przedmioty_punktowane[1] == (Przedmiot.BIOLOGIA, Przedmiot.CHEMIA)
+
+
+def test_pojedynczy_przedmiot_zamieniany_na_pozycje():
+    od = oddzial("s1-a", "s1", przedmioty_punktowane=(Przedmiot.FIZYKA, Przedmiot.JEZYK_OBCY))
+    assert od.przedmioty_punktowane == ((Przedmiot.FIZYKA,), (Przedmiot.JEZYK_OBCY,))
+
+
+@pytest.mark.parametrize("przedmioty", [
+    ((Przedmiot.BIOLOGIA, Przedmiot.CHEMIA), (Przedmiot.CHEMIA,)),          # ten sam przedmiot w obu pozycjach
+    ((Przedmiot.BIOLOGIA, Przedmiot.MATEMATYKA), (Przedmiot.JEZYK_OBCY,)),  # matematyka liczy się zawsze
+])
+def test_zle_pozycje_max(przedmioty):
+    assert kody(waliduj_oddzial(oddzial("s1-a", "s1", przedmioty_punktowane=przedmioty))) == ["O_PRZEDMIOTY"]
+
+
+@pytest.mark.parametrize("przedmioty", [(Przedmiot.FIZYKA,), ((), (Przedmiot.FIZYKA,))])
+def test_oddzial_wymaga_dwoch_niepustych_pozycji(przedmioty):
+    with pytest.raises(ValueError):
+        oddzial("s1-a", "s1", przedmioty_punktowane=przedmioty)
+
+
 def test_kryteria_praktyki_rzeszowa_poprawne():
     kryteria = KRYTERIA_USTAWOWE + (
         KryteriumExAequo(RodzajKryteriumExAequo.SUMA_PROCENT_E8),
